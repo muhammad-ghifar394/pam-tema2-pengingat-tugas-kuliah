@@ -98,3 +98,24 @@ Yang dibuat minggu ini:
 ### Hasil Pengerjaan
 
 Checkpoint Pertemuan 4 mengembangkan aplikasi Pengingat Tugas Kuliah dengan menerapkan konsep state dan MVVM. State dan logika penambahan tugas dikelola melalui ViewModel, sedangkan tampilan menggunakan komponen Compose yang reusable. Pengguna dapat mengisi form dan menambahkan tugas ke daftar. Pengujian dilakukan untuk memeriksa validasi input dan proses penambahan tugas.
+
+## Pertemuan 5. Navigasi Antar Layar
+
+### Peta Navigasi
+
+```text
+[Bottom Navigation]
+ ├── RuteDaftarTugas (Daftar Tugas)
+ │    ├── FAB (+) ───────────► RuteFormTugas (Tambah Tugas) ──[Simpan / Batal]──► popBackStack()
+ │    └── Klik CardTugas ────► RuteDetailTugas(tugasId: Int) ─[Kembali]──────────► popBackStack()
+ ├── RuteStatistikTugas (Ringkasan Status Tugas)
+ └── RuteTentangKelompok (Info Tema, Platform & Anggota)
+```
+
+| Rute (@Serializable) | Layar / Tujuan | Argumen | Menu Bawah | Catatan Alur |
+| :--- | :--- | :--- | :---: | :--- |
+| RuteDaftarTugas | Daftar Tugas | - | Ya | startDestination, menampilkan daftar tugas urut tenggat & tombol tambah |
+| RuteFormTugas | Form Tambah Tugas | - | Tidak | Menambah tugas baru lewat TugasViewModel, kembali dengan popBackStack() |
+| RuteDetailTugas(tugasId) | Detail Tugas | 	ugasId: Int | Tidak | Dibuka dari item tugas (	oRoute), menampilkan detail & status tugas |
+| RuteStatistikTugas | Statistik Tugas | - | Ya | Menampilkan jumlah tugas berdasarkan status (Belum dikerjakan, Dikerjakan, Selesai) |
+| RuteTentangKelompok | Tentang Aplikasi | - | Ya | Menampilkan tema, platform (getPlatform().name), dan daftar anggota kelompok |

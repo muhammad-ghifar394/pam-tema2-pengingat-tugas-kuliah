@@ -1,0 +1,213 @@
+package com.example.pengingattugaskuliah
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.pengingattugaskuliah.model.StatusTugas
+import com.example.pengingattugaskuliah.model.Tugas
+import com.example.pengingattugaskuliah.model.label
+
+private val biruAksen = Color(0xFF0A66C2)
+
+@Composable
+fun LayarDaftarTugas(
+    daftarTugas: List<Tugas>,
+    onBukaDetail: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text(
+                text = "PENGINGAT TUGAS KULIAH",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Daftar Tugas (${daftarTugas.size} item)",
+                style = MaterialTheme.typography.titleMedium,
+                color = biruAksen
+            )
+        }
+        items(
+            items = olahDaftarTugas(daftarTugas),
+            key = { tugas -> tugas.id }
+        ) { tugas ->
+            CardTugas(
+                tugas = tugas,
+                onKlik = { onBukaDetail(tugas.id) }
+            )
+        }
+    }
+}
+
+@Composable
+fun LayarFormTugas(
+    uiState: TugasUiState,
+    onJudulBerubah: (String) -> Unit,
+    onMataKuliahBerubah: (String) -> Unit,
+    onTenggatBerubah: (String) -> Unit,
+    onSimpanDanKembali: () -> Unit,
+    onBatal: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Tambah Tugas Baru",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = biruAksen
+        )
+        FormTambahTugas(
+            judul = uiState.judul,
+            mataKuliah = uiState.mataKuliah,
+            tenggat = uiState.tenggat,
+            pesanError = uiState.pesanError,
+            bisaSimpan = uiState.bisaSimpan,
+            onJudulBerubah = onJudulBerubah,
+            onMataKuliahBerubah = onMataKuliahBerubah,
+            onTenggatBerubah = onTenggatBerubah,
+            onSimpan = onSimpanDanKembali,
+            onBatal = onBatal
+        )
+    }
+}
+
+@Composable
+fun LayarDetailTugas(
+    tugas: Tugas?,
+    onKembali: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "Detail Tugas",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = biruAksen
+        )
+        if (tugas == null) {
+            Text("Data tugas tidak ditemukan.")
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = tugas.judul,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text("ID Tugas: ${tugas.id}")
+                    Text("Mata kuliah: ${tugas.mataKuliah.nama} (${tugas.mataKuliah.kode})")
+                    Text("Tenggat: ${tugas.tenggat}")
+                    Text("Status: ${tugas.status.label()}")
+                    Text("Catatan: ${tugas.catatan ?: "-"}")
+                }
+            }
+        }
+        Button(
+            onClick = onKembali,
+            colors = ButtonDefaults.buttonColors(containerColor = biruAksen)
+        ) {
+            Text("< Kembali")
+        }
+    }
+}
+
+@Composable
+fun LayarStatistikTugas(
+    daftarTugas: List<Tugas>,
+    modifier: Modifier = Modifier
+) {
+    val belum = daftarTugas.count { it.status is StatusTugas.BelumDikerjakan }
+    val dikerjakan = daftarTugas.count { it.status is StatusTugas.Dikerjakan }
+    val selesai = daftarTugas.count { it.status is StatusTugas.Selesai }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Statistik Tugas",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = biruAksen
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Total tugas: ${daftarTugas.size}")
+                Spacer(modifier = Modifier.height(6.dp))
+                Text("Belum dikerjakan: $belum")
+                Text("Sedang dikerjakan: $dikerjakan")
+                Text("Selesai: $selesai")
+            }
+        }
+    }
+}
+
+@Composable
+fun LayarTentangKelompok(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Tentang Aplikasi",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = biruAksen
+        )
+        Text("Tema: Pengingat Tugas Kuliah")
+        Text("Platform: ${getPlatform().name}")
+        Spacer(modifier = Modifier.height(8.dp))
+        Text("Anggota Kelompok:", fontWeight = FontWeight.Bold)
+        Text("1. Adhitya Warman - 124140007")
+        Text("2. Roy Kurniawan - 124140024")
+        Text("3. Muhammad Ghifar - 124140091")
+        Text("4. Reza Lesmana Julgi - 124140115")
+    }
+}

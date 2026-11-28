@@ -13,9 +13,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -28,37 +30,94 @@ private val biruAksen = Color(0xFF0A66C2)
 
 @Composable
 fun LayarDaftarTugas(
-    daftarTugas: List<Tugas>,
+    keadaan: KeadaanDaftar,
+    onCobaLagi: () -> Unit,
     onBukaDetail: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text(
-                text = "PENGINGAT TUGAS KULIAH",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Daftar Tugas (${daftarTugas.size} item)",
-                style = MaterialTheme.typography.titleMedium,
-                color = biruAksen
-            )
+    when (keadaan) {
+        KeadaanDaftar.Memuat -> {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator(color = biruAksen)
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Memuat daftar tugas...")
+            }
         }
-        items(
-            items = olahDaftarTugas(daftarTugas),
-            key = { tugas -> tugas.id }
-        ) { tugas ->
-            CardTugas(
-                tugas = tugas,
-                onKlik = { onBukaDetail(tugas.id) }
-            )
+        is KeadaanDaftar.Gagal -> {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = keadaan.pesan,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onCobaLagi,
+                    colors = ButtonDefaults.buttonColors(containerColor = biruAksen)
+                ) {
+                    Text("Coba lagi")
+                }
+            }
+        }
+        KeadaanDaftar.Kosong -> {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("Belum ada daftar tugas.")
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onCobaLagi,
+                    colors = ButtonDefaults.buttonColors(containerColor = biruAksen)
+                ) {
+                    Text("Muat ulang")
+                }
+            }
+        }
+        is KeadaanDaftar.Berhasil -> {
+            LazyColumn(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Text(
+                        text = "PENGINGAT TUGAS KULIAH",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Daftar Tugas (${keadaan.daftar.size} item)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = biruAksen
+                    )
+                }
+                items(
+                    items = olahDaftarTugas(keadaan.daftar),
+                    key = { tugas -> tugas.id }
+                ) { tugas ->
+                    CardTugas(
+                        tugas = tugas,
+                        onKlik = { onBukaDetail(tugas.id) }
+                    )
+                }
+            }
         }
     }
 }
@@ -90,13 +149,16 @@ fun LayarFormTugas(
             mataKuliah = uiState.mataKuliah,
             tenggat = uiState.tenggat,
             pesanError = uiState.pesanError,
-            bisaSimpan = uiState.bisaSimpan,
+            bisaSimpan = uiState.bisaSimpan && !uiState.sedangMengirim,
             onJudulBerubah = onJudulBerubah,
             onMataKuliahBerubah = onMataKuliahBerubah,
             onTenggatBerubah = onTenggatBerubah,
             onSimpan = onSimpanDanKembali,
             onBatal = onBatal
         )
+        if (uiState.sedangMengirim) {
+            Text("Mengirim tugas ke server...", color = biruAksen)
+        }
     }
 }
 

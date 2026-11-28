@@ -119,3 +119,24 @@ Checkpoint Pertemuan 4 mengembangkan aplikasi Pengingat Tugas Kuliah dengan mene
 | RuteDetailTugas(tugasId) | Detail Tugas | 	ugasId: Int | Tidak | Dibuka dari item tugas (	oRoute), menampilkan detail & status tugas |
 | RuteStatistikTugas | Statistik Tugas | - | Ya | Menampilkan jumlah tugas berdasarkan status (Belum dikerjakan, Dikerjakan, Selesai) |
 | RuteTentangKelompok | Tentang Aplikasi | - | Ya | Menampilkan tema, platform (getPlatform().name), dan daftar anggota kelompok |
+
+## Pertemuan 6. Networking REST API dengan Ktor
+
+### Alamat API yang Digunakan
+
+Base URL: `https://jsonplaceholder.typicode.com`
+
+| Method | Endpoint | Fungsi di `TugasApi` | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/todos` | `ambilSemua()` | Mengambil daftar seluruh tugas dari server |
+| `GET` | `/todos/{id}` | `ambilSatu(id)` | Mengambil detail satu tugas berdasarkan ID |
+| `POST` | `/todos` | `kirim(tugas)` | Mengirim tugas baru dalam format JSON |
+
+### Yang dibuat minggu ini:
+
+- Pemasangan Ktor Client (`ContentNegotiation` dan `kotlinx-serialization-json`) dengan engine per platform serta izin `INTERNET` di `AndroidManifest.xml`.
+- Pembuatan `TugasDto.kt` dan konversi `keTugas()` untuk memetakan JSON API ke model domain `Tugas`.
+- Pembuatan `buatClient()` dan kelas `TugasApi` di `TugasApi.kt` untuk operasi `GET` semua, `GET` satu, dan `POST`.
+- Pembuatan `SumberTugasJaringan` dan fungsi `pesanUntuk(e)` di `SumberTugasJaringan.kt` untuk menerjemahkan error HTTP, timeout, serialisasi, dan jaringan.
+- Penerapan empat keadaan layar (`Memuat`, `Berhasil`, `Gagal` dengan tombol Coba Lagi, dan `Kosong`) di `TugasUiState.kt`, `TugasViewModel.kt`, dan `LayarNavigasiTugas.kt`, serta pengiriman form ke jaringan.
+- Pengujian unit untuk API, repository jaringan, dan ViewModel pada `commonTest` (`./gradlew :shared:jvmTest`).

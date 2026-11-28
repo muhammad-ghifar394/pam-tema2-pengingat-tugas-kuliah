@@ -1,19 +1,46 @@
 package com.example.pengingattugaskuliah
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.pengingattugaskuliah.data.SumberTugasJaringan
+import com.example.pengingattugaskuliah.data.pesanUntuk
 import com.example.pengingattugaskuliah.model.MataKuliah
 import com.example.pengingattugaskuliah.model.StatusTugas
 import com.example.pengingattugaskuliah.model.Tugas
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-class TugasViewModel : ViewModel() {
+class TugasViewModel(
+    private val sumber: SumberTugasJaringan = SumberTugasJaringan()
+) : ViewModel() {
+
+    constructor() : this(SumberTugasJaringan())
 
     private val _uiState = MutableStateFlow(TugasUiState())
+    val uiState: StateFlow<TugasUiState> = _uiState.asStateFlow()
 
-    val uiState: StateFlow<TugasUiState> =
-        _uiState.asStateFlow()
+    init {
+        muatDaftar()
+    }
+
+    fun muatDaftar() {
+        _uiState.value = _uiState.value.copy(keadaan = KeadaanDaftar.Memuat)
+        viewModelScope.launch {
+            try {
+                val hasil = sumber.ambilSemua()
+                _uiState.value = _uiState.value.copy(
+                    keadaan = if (hasil.isEmpty()) KeadaanDaftar.Kosong else KeadaanDaftar.Berhasil(hasil),
+                    daftarTugas = hasil
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    keadaan = KeadaanDaftar.Gagal(pesanUntuk(e))
+                )
+            }
+        }
+    }
 
     private fun cekBisaSimpan(judul: String, mataKuliah: String, tenggat: String): Boolean {
         return judul.isNotBlank() && mataKuliah.isNotBlank() && validasiTanggal(tenggat)
@@ -24,6 +51,8 @@ class TugasViewModel : ViewModel() {
         _uiState.value = state.copy(
             tampilkanForm = true,
             pesanError = null,
+            pesanKirim = null,
+            sedangMengirim = false,
             bisaSimpan = cekBisaSimpan(state.judul, state.mataKuliah, state.tenggat)
         )
     }
@@ -31,8 +60,14 @@ class TugasViewModel : ViewModel() {
     fun tutupForm() {
         _uiState.value = _uiState.value.copy(
             tampilkanForm = false,
-            pesanError = null
+            pesanError = null,
+            pesanKirim = null,
+            sedangMengirim = false
         )
+    }
+
+    fun resetPesanKirim() {
+        _uiState.value = _uiState.value.copy(pesanKirim = null)
     }
 
     fun ubahJudul(nilai: String) {
@@ -64,32 +99,26 @@ class TugasViewModel : ViewModel() {
 
     fun simpanTugas() {
         val state = _uiState.value
+        if (state.sedangMengirim) return
 
         if (state.judul.isBlank()) {
-            _uiState.value = state.copy(
-                pesanError = "Judul tugas wajib diisi."
-            )
+            _uiState.value = state.copy(pesanError = "Judul tugas wajib diisi.")
             return
         }
 
         if (state.mataKuliah.isBlank()) {
-            _uiState.value = state.copy(
-                pesanError = "Mata kuliah wajib diisi."
-            )
+            _uiState.value = state.copy(pesanError = "Mata kuliah wajib diisi.")
             return
         }
 
         if (!validasiTanggal(state.tenggat)) {
-            _uiState.value = state.copy(
-                pesanError = "Tenggat harus berformat YYYY-MM-DD."
-            )
+            _uiState.value = state.copy(pesanError = "Tenggat harus berformat YYYY-MM-DD.")
             return
         }
 
-        val idBaru = (state.daftarTugas.maxOfOrNull { it.id } ?: 0) + 1
-
+        val idSementara = (state.daftarTugas.maxOfOrNull { it.id } ?: 0) + 1
         val tugasBaru = Tugas(
-            id = idBaru,
+            id = idSementara,
             judul = state.judul.trim(),
             mataKuliah = MataKuliah(
                 kode = "MK-BARU",
@@ -102,15 +131,43 @@ class TugasViewModel : ViewModel() {
         )
 
         _uiState.value = state.copy(
-            daftarTugas = (state.daftarTugas + tugasBaru)
-                .sortedBy { it.tenggat },
-            judul = "",
-            mataKuliah = "",
-            tenggat = "",
+            sedangMengirim = true,
             pesanError = null,
-            tampilkanForm = false,
-            bisaSimpan = false
+            pesanKirim = null
         )
+
+        viewModelScope.launch {
+            try {
+                val hasilServer = sumber.kirim(tugasBaru)
+                val idFinal = if (_uiState.value.daftarTugas.any { it.id == hasilServer.id }) {
+                    idSementara
+                } else {
+                    hasilServer.id
+                }
+                val tugasTersimpan = tugasBaru.copy(id = idFinal)
+                val daftarTerbaru = (_uiState.value.daftarTugas + tugasTersimpan)
+                    .sortedBy { it.tenggat }
+
+                _uiState.value = _uiState.value.copy(
+                    keadaan = KeadaanDaftar.Berhasil(daftarTerbaru),
+                    daftarTugas = daftarTerbaru,
+                    judul = "",
+                    mataKuliah = "",
+                    tenggat = "",
+                    pesanError = null,
+                    pesanKirim = "Tugas terkirim",
+                    sedangMengirim = false,
+                    tampilkanForm = false,
+                    bisaSimpan = false
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    sedangMengirim = false,
+                    pesanError = pesanUntuk(e),
+                    pesanKirim = null
+                )
+            }
+        }
     }
 
     private fun validasiTanggal(tanggal: String): Boolean {

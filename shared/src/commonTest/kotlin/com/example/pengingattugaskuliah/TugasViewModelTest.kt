@@ -1,5 +1,7 @@
 package com.example.pengingattugaskuliah
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,9 +62,10 @@ class TugasViewModelTest {
     }
 
     @Test
-    fun tugasBaruBerhasilDitambahkanDanFormDireset() {
+    fun tugasBaruBerhasilDitambahkanDanFormDireset() = runTest {
         val viewModel = TugasViewModel()
-        val jumlahAwal = viewModel.uiState.value.daftarTugas.size
+        val stateAwal = viewModel.uiState.first { it.keadaan is KeadaanDaftar.Berhasil }
+        val jumlahAwal = stateAwal.daftarTugas.size
 
         viewModel.bukaForm()
         viewModel.ubahJudul("Tugas Pengujian MVVM")
@@ -70,7 +73,7 @@ class TugasViewModelTest {
         viewModel.ubahTenggat("2026-11-05")
         viewModel.simpanTugas()
 
-        val state = viewModel.uiState.value
+        val state = viewModel.uiState.first { it.pesanKirim == "Tugas terkirim" }
         assertEquals(jumlahAwal + 1, state.daftarTugas.size)
         assertTrue(state.daftarTugas.any { it.judul == "Tugas Pengujian MVVM" })
         assertEquals("", state.judul)

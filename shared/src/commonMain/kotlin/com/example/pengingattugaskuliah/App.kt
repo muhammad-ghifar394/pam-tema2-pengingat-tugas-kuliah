@@ -10,6 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -27,7 +28,7 @@ import androidx.navigation.toRoute
 @Preview
 fun App() {
     MaterialTheme {
-        val tugasViewModel: TugasViewModel = viewModel()
+        val tugasViewModel: TugasViewModel = viewModel { TugasViewModel() }
         val state by tugasViewModel.uiState.collectAsState()
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
@@ -91,25 +92,26 @@ fun App() {
                 ) {
                     composable<RuteDaftarTugas> {
                         LayarDaftarTugas(
-                            daftarTugas = state.daftarTugas,
+                            keadaan = state.keadaan,
+                            onCobaLagi = tugasViewModel::muatDaftar,
                             onBukaDetail = { id ->
                                 navController.navigate(RuteDetailTugas(tugasId = id))
                             }
                         )
                     }
                     composable<RuteFormTugas> {
+                        LaunchedEffect(state.pesanKirim) {
+                            if (state.pesanKirim == "Tugas terkirim") {
+                                tugasViewModel.resetPesanKirim()
+                                navController.popBackStack()
+                            }
+                        }
                         LayarFormTugas(
                             uiState = state,
                             onJudulBerubah = tugasViewModel::ubahJudul,
                             onMataKuliahBerubah = tugasViewModel::ubahMataKuliah,
                             onTenggatBerubah = tugasViewModel::ubahTenggat,
-                            onSimpanDanKembali = {
-                                val jumlahAwal = state.daftarTugas.size
-                                tugasViewModel.simpanTugas()
-                                if (tugasViewModel.uiState.value.daftarTugas.size > jumlahAwal) {
-                                    navController.popBackStack()
-                                }
-                            },
+                            onSimpanDanKembali = tugasViewModel::simpanTugas,
                             onBatal = {
                                 tugasViewModel.tutupForm()
                                 navController.popBackStack()

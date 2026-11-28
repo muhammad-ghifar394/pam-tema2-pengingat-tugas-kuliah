@@ -3,6 +3,7 @@ package com.example.pengingattugaskuliah
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.pengingattugaskuliah.data.SumberTugasJaringan
+import com.example.pengingattugaskuliah.data.SumberTugasOffline
 import com.example.pengingattugaskuliah.data.pesanUntuk
 import com.example.pengingattugaskuliah.model.MataKuliah
 import com.example.pengingattugaskuliah.model.StatusTugas
@@ -13,37 +14,121 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class TugasViewModel(
-    private val sumber: SumberTugasJaringan = SumberTugasJaringan()
+    private val sumber: SumberTugasJaringan = SumberTugasJaringan(),
+    private val sumberOffline: SumberTugasOffline? = null
 ) : ViewModel() {
 
-    constructor() : this(SumberTugasJaringan())
+    constructor() : this(SumberTugasJaringan(), null)
 
     private val _uiState = MutableStateFlow(TugasUiState())
     val uiState: StateFlow<TugasUiState> = _uiState.asStateFlow()
 
     init {
+        if (sumberOffline != null) {
+            mulaiPantauLokal(sumberOffline)
+            muatDrafLokal(sumberOffline)
+        }
         muatDaftar()
     }
 
+    private fun mulaiPantauLokal(offline: SumberTugasOffline) {
+        viewModelScope.launch {
+            offline.pantauSemua().collect { daftarLokal ->
+                if (daftarLokal.isNotEmpty()) {
+                    _uiState.value = _uiState.value.copy(
+                        keadaan = KeadaanDaftar.Berhasil(daftarLokal),
+                        daftarTugas = daftarLokal
+                    )
+                }
+            }
+        }
+    }
+
+    private fun muatDrafLokal(offline: SumberTugasOffline) {
+        viewModelScope.launch {
+            val draf = offline.ambilDraf() ?: return@launch
+            val state = _uiState.value
+            if (state.judul.isBlank() && state.mataKuliah.isBlank() && state.tenggat.isBlank()) {
+                _uiState.value = state.copy(
+                    judul = draf.judul,
+                    mataKuliah = draf.mataKuliah,
+                    tenggat = draf.tenggat,
+                    bisaSimpan = cekBisaSimpan(draf.judul, draf.mataKuliah, draf.tenggat)
+                )
+            }
+        }
+    }
+
     fun muatDaftar() {
-        _uiState.value = _uiState.value.copy(keadaan = KeadaanDaftar.Memuat)
+        val offline = sumberOffline
+        if (offline == null) {
+            _uiState.value = _uiState.value.copy(keadaan = KeadaanDaftar.Memuat)
+            viewModelScope.launch {
+                try {
+                    val hasil = sumber.ambilSemua()
+                    _uiState.value = _uiState.value.copy(
+                        keadaan = if (hasil.isEmpty()) KeadaanDaftar.Kosong else KeadaanDaftar.Berhasil(hasil),
+                        daftarTugas = hasil
+                    )
+                } catch (e: Exception) {
+                    _uiState.value = _uiState.value.copy(
+                        keadaan = KeadaanDaftar.Gagal(pesanUntuk(e))
+                    )
+                }
+            }
+            return
+        }
+
+        val sudahAdaDataLokal = _uiState.value.daftarTugas.isNotEmpty()
+        _uiState.value = _uiState.value.copy(
+            keadaan = if (sudahAdaDataLokal) _uiState.value.keadaan else KeadaanDaftar.Memuat,
+            sedangMenyegarkan = true,
+            pesanSinkronisasi = null
+        )
+
         viewModelScope.launch {
             try {
-                val hasil = sumber.ambilSemua()
+                offline.segarkan()
+                val daftarTerbaru = offline.ambilSemuaLokal()
                 _uiState.value = _uiState.value.copy(
-                    keadaan = if (hasil.isEmpty()) KeadaanDaftar.Kosong else KeadaanDaftar.Berhasil(hasil),
-                    daftarTugas = hasil
+                    keadaan = if (daftarTerbaru.isEmpty()) KeadaanDaftar.Kosong else KeadaanDaftar.Berhasil(daftarTerbaru),
+                    daftarTugas = daftarTerbaru,
+                    sedangMenyegarkan = false,
+                    pesanSinkronisasi = null
                 )
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    keadaan = KeadaanDaftar.Gagal(pesanUntuk(e))
-                )
+                val daftarLokal = offline.ambilSemuaLokal()
+                if (daftarLokal.isNotEmpty()) {
+                    _uiState.value = _uiState.value.copy(
+                        keadaan = KeadaanDaftar.Berhasil(daftarLokal),
+                        daftarTugas = daftarLokal,
+                        sedangMenyegarkan = false,
+                        pesanSinkronisasi = "Mode offline: menampilkan ${daftarLokal.size} tugas dari penyimpanan lokal."
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        keadaan = KeadaanDaftar.Gagal(pesanUntuk(e)),
+                        sedangMenyegarkan = false,
+                        pesanSinkronisasi = null
+                    )
+                }
             }
         }
     }
 
     private fun cekBisaSimpan(judul: String, mataKuliah: String, tenggat: String): Boolean {
         return judul.isNotBlank() && mataKuliah.isNotBlank() && validasiTanggal(tenggat)
+    }
+
+    private fun simpanDrafOtomatis(judul: String, mataKuliah: String, tenggat: String) {
+        val offline = sumberOffline ?: return
+        viewModelScope.launch {
+            if (judul.isBlank() && mataKuliah.isBlank() && tenggat.isBlank()) {
+                offline.hapusDraf()
+            } else {
+                offline.simpanDraf(judul, mataKuliah, tenggat)
+            }
+        }
     }
 
     fun bukaForm() {
@@ -77,6 +162,7 @@ class TugasViewModel(
             pesanError = null,
             bisaSimpan = cekBisaSimpan(nilai, state.mataKuliah, state.tenggat)
         )
+        simpanDrafOtomatis(nilai, state.mataKuliah, state.tenggat)
     }
 
     fun ubahMataKuliah(nilai: String) {
@@ -86,6 +172,7 @@ class TugasViewModel(
             pesanError = null,
             bisaSimpan = cekBisaSimpan(state.judul, nilai, state.tenggat)
         )
+        simpanDrafOtomatis(state.judul, nilai, state.tenggat)
     }
 
     fun ubahTenggat(nilai: String) {
@@ -95,6 +182,7 @@ class TugasViewModel(
             pesanError = null,
             bisaSimpan = cekBisaSimpan(state.judul, state.mataKuliah, nilai)
         )
+        simpanDrafOtomatis(state.judul, state.mataKuliah, nilai)
     }
 
     fun simpanTugas() {
@@ -138,14 +226,18 @@ class TugasViewModel(
 
         viewModelScope.launch {
             try {
-                val hasilServer = sumber.kirim(tugasBaru)
+                val hasilServer = sumberOffline?.kirim(tugasBaru) ?: sumber.kirim(tugasBaru)
                 val idFinal = if (_uiState.value.daftarTugas.any { it.id == hasilServer.id }) {
                     idSementara
                 } else {
                     hasilServer.id
                 }
                 val tugasTersimpan = tugasBaru.copy(id = idFinal)
+                sumberOffline?.simpanLokal(tugasTersimpan)
+                sumberOffline?.hapusDraf()
+
                 val daftarTerbaru = (_uiState.value.daftarTugas + tugasTersimpan)
+                    .distinctBy { it.id }
                     .sortedBy { it.tenggat }
 
                 _uiState.value = _uiState.value.copy(

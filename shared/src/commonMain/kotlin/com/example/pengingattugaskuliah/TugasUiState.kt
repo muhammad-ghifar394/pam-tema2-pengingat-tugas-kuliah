@@ -17,6 +17,8 @@ data class TugasUiState(
     val tenggat: String = "",
     val pesanError: String? = null,
     val pesanKirim: String? = null,
+    val pesanSinkronisasi: String? = null,
+    val sedangMenyegarkan: Boolean = false,
     val sedangMengirim: Boolean = false,
     val tampilkanForm: Boolean = false,
     val bisaSimpan: Boolean = false

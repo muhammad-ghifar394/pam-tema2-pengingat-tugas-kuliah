@@ -2,6 +2,7 @@ package com.example.pengingattugaskuliah
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,6 +35,8 @@ fun LayarDaftarTugas(
     keadaan: KeadaanDaftar,
     onCobaLagi: () -> Unit,
     onBukaDetail: (Int) -> Unit,
+    pesanSinkronisasi: String? = null,
+    sedangMenyegarkan: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     when (keadaan) {
@@ -101,12 +105,38 @@ fun LayarDaftarTugas(
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Daftar Tugas (${keadaan.daftar.size} item)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = biruAksen
-                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Daftar Tugas (${keadaan.daftar.size} item)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = biruAksen
+                        )
+                        OutlinedButton(
+                            onClick = onCobaLagi,
+                            enabled = !sedangMenyegarkan
+                        ) {
+                            Text(if (sedangMenyegarkan) "Menyegarkan..." else "Segarkan")
+                        }
+                    }
+                    if (pesanSinkronisasi != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE7F0FA))
+                        ) {
+                            Text(
+                                text = pesanSinkronisasi,
+                                color = biruAksen,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
                 }
                 items(
                     items = olahDaftarTugas(keadaan.daftar),

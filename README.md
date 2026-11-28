@@ -140,3 +140,18 @@ Base URL: `https://jsonplaceholder.typicode.com`
 - Pembuatan `SumberTugasJaringan` dan fungsi `pesanUntuk(e)` di `SumberTugasJaringan.kt` untuk menerjemahkan error HTTP, timeout, serialisasi, dan jaringan.
 - Penerapan empat keadaan layar (`Memuat`, `Berhasil`, `Gagal` dengan tombol Coba Lagi, dan `Kosong`) di `TugasUiState.kt`, `TugasViewModel.kt`, dan `LayarNavigasiTugas.kt`, serta pengiriman form ke jaringan.
 - Pengujian unit untuk API, repository jaringan, dan ViewModel pada `commonTest` (`./gradlew :shared:jvmTest`).
+
+
+## Pertemuan 7. Penyimpanan Lokal dan Offline-first
+
+### Yang dibuat minggu ini:
+
+- Konfigurasi SQLDelight 2.0.2 pada proyek Kotlin Multiplatform (Pengingat Tugas Kuliah) beserta skema tabel TugasLokal dan DrafTugas.
+- Implementasi expect/ctual DatabaseDriverFactory untuk platform Android, JVM (Desktop), dan iOS.
+- Pembuatan SumberTugasOffline di commonMain/data untuk persistensi lokal, penyegaran data dalam transaksi database, pemantauan reaktif via Flow, dan penyimpanan draf form otomatis.
+- Integrasi SumberTugasOffline ke TugasUiState, TugasViewModel, LayarNavigasiTugas, App.kt, serta entry point tiap platform (MainActivity.kt, desktopApp/main.kt, dan MainViewController.kt).
+- Pengujian tampilan daftar tugas saat Mode Pesawat aktif setelah aplikasi ditutup dan dibuka ulang, dengan data tetap tersaji dari penyimpanan lokal.
+
+### Dokumentasi Mode Pesawat
+
+![Dokumentasi Mode Pesawat Pertemuan 7](docs/pertemuan7-mode-pesawat.png)

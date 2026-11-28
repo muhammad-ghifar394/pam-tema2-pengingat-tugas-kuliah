@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,12 +24,19 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.pengingattugaskuliah.data.SumberTugasOffline
+import com.example.pengingattugaskuliah.db.DatabaseDriverFactory
 
 @Composable
 @Preview
-fun App() {
+fun App(driverFactory: DatabaseDriverFactory? = null) {
     MaterialTheme {
-        val tugasViewModel: TugasViewModel = viewModel { TugasViewModel() }
+        val sumberOffline = remember(driverFactory) {
+            driverFactory?.let { SumberTugasOffline(it) }
+        }
+        val tugasViewModel: TugasViewModel = viewModel {
+            TugasViewModel(sumberOffline = sumberOffline)
+        }
         val state by tugasViewModel.uiState.collectAsState()
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
@@ -96,7 +104,9 @@ fun App() {
                             onCobaLagi = tugasViewModel::muatDaftar,
                             onBukaDetail = { id ->
                                 navController.navigate(RuteDetailTugas(tugasId = id))
-                            }
+                            },
+                            pesanSinkronisasi = state.pesanSinkronisasi,
+                            sedangMenyegarkan = state.sedangMenyegarkan
                         )
                     }
                     composable<RuteFormTugas> {

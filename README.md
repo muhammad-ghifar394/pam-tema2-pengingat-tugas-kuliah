@@ -155,3 +155,24 @@ Base URL: `https://jsonplaceholder.typicode.com`
 ### Dokumentasi Mode Pesawat
 
 ![Dokumentasi Mode Pesawat Pertemuan 7](docs/pertemuan7-mode-pesawat.png)
+
+## Pertemuan 8. Fitur Platform (Kamera & Notifikasi Pengingat)
+
+### Yang dibuat minggu ini:
+
+1. **Interface / `expect` di `commonMain` lengkap dengan versi fake**:
+   - `PengambilFoto` (`rememberAmbilFoto()`, `HasilAmbilFoto`, dan `PengambilFotoFake`) di `shared/src/commonMain/kotlin/.../platform/PengambilFoto.kt`.
+   - `PengingatNotifikasi` (`rememberPengingatNotifikasi()`, `HasilNotifikasi`, dan `PengingatNotifikasiFake`) di `shared/src/commonMain/kotlin/.../platform/PengingatNotifikasi.kt`.
+2. **Implementasi per platform (`actual`)**:
+   - **Android (`androidMain`)**: mengambil foto soal via `ActivityResultContracts.TakePicturePreview` setelah izin `CAMERA` disetujui, serta mengirim notifikasi lokal via `NotificationManagerCompat` setelah izin `POST_NOTIFICATIONS` disetujui (Android 13+).
+   - **Desktop (`jvmMain`)**: memilih berkas gambar lampiran via `java.awt.FileDialog` dan mengirim notifikasi desktop via `java.awt.SystemTray`.
+   - **iOS (`iosMain`)**: pemeriksaan/permintaan izin kamera via `AVCaptureDevice` dan penjadwalan notifikasi lokal via `UNUserNotificationCenter`.
+3. **Deklarasi izin di dua tempat & diminta saat tombol ditekan**:
+   - `androidApp/src/main/AndroidManifest.xml`: `CAMERA`, `POST_NOTIFICATIONS`, serta `<uses-feature android:name="android.hardware.camera" android:required="false" />`.
+   - `iosApp/iosApp/Info.plist`: `NSCameraUsageDescription` dan `NSPhotoLibraryUsageDescription`.
+   - Izin runtime tidak diminta saat aplikasi dibuka, melainkan saat pengguna menekan tombol **Ambil Foto Soal (Opsional)** di form atau **Aktifkan Pengingat Notifikasi** di layar detail tugas.
+4. **Jalur saat izin ditolak**:
+   - Jika izin kamera ditolak, muncul pesan pemberitahuan di form dan pengguna **tetap bisa menyimpan tugas tanpa foto lampiran**.
+   - Jika izin notifikasi ditolak, muncul pesan pemberitahuan di detail tugas dan pengguna **tetap bisa memantau seluruh tugas di daftar tugas** (termasuk saat offline).
+5. **Pengujian unit**:
+   - `FiturPlatformTest` di `commonTest` menguji jalur berhasil maupun izin ditolak memakai `PengambilFotoFake` dan `PengingatNotifikasiFake`.

@@ -26,6 +26,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.pengingattugaskuliah.data.SumberTugasOffline
 import com.example.pengingattugaskuliah.db.DatabaseDriverFactory
+import com.example.pengingattugaskuliah.platform.rememberAmbilFoto
+import com.example.pengingattugaskuliah.platform.rememberPengingatNotifikasi
 
 @Composable
 @Preview
@@ -37,6 +39,8 @@ fun App(driverFactory: DatabaseDriverFactory? = null) {
         val tugasViewModel: TugasViewModel = viewModel {
             TugasViewModel(sumberOffline = sumberOffline)
         }
+        val pengambilFoto = rememberAmbilFoto()
+        val pengingatNotifikasi = rememberPengingatNotifikasi()
         val state by tugasViewModel.uiState.collectAsState()
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
@@ -121,6 +125,8 @@ fun App(driverFactory: DatabaseDriverFactory? = null) {
                             onJudulBerubah = tugasViewModel::ubahJudul,
                             onMataKuliahBerubah = tugasViewModel::ubahMataKuliah,
                             onTenggatBerubah = tugasViewModel::ubahTenggat,
+                            onAmbilFoto = { tugasViewModel.mintaLampiranFoto(pengambilFoto) },
+                            onHapusLampiran = tugasViewModel::hapusLampiranFoto,
                             onSimpanDanKembali = tugasViewModel::simpanTugas,
                             onBatal = {
                                 tugasViewModel.tutupForm()
@@ -133,7 +139,15 @@ fun App(driverFactory: DatabaseDriverFactory? = null) {
                         val tugasDipilih = state.daftarTugas.find { it.id == ruteDetail.tugasId }
                         LayarDetailTugas(
                             tugas = tugasDipilih,
-                            onKembali = { navController.popBackStack() }
+                            pesanNotifikasi = state.pesanNotifikasi,
+                            izinNotifikasiDitolak = state.izinNotifikasiDitolak,
+                            onKirimPengingat = { tugas ->
+                                tugasViewModel.kirimPengingatTugas(tugas, pengingatNotifikasi)
+                            },
+                            onKembali = {
+                                tugasViewModel.resetPesanNotifikasi()
+                                navController.popBackStack()
+                            }
                         )
                     }
                     composable<RuteStatistikTugas> {

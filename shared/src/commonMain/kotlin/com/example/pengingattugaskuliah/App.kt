@@ -24,14 +24,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.pengingattugaskuliah.ai.AsistenGemini
 
 @Composable
-@Preview
-fun App() {
+fun App(apiKey: String = "") {
     MaterialTheme {
-        val tugasViewModel: TugasViewModel = viewModel()
+        val factory = remember(apiKey) {
+            viewModelFactory {
+                initializer {
+                    TugasViewModel(
+                        asistenTugas = AsistenGemini(apiKey)
+                    )
+                }
+            }
+        }
+
+        val tugasViewModel: TugasViewModel = viewModel(
+            factory = factory
+        )
         val state by tugasViewModel.uiState.collectAsState()
 
         var tampilkanTentang by remember {
@@ -41,7 +54,9 @@ fun App() {
         Scaffold(
             floatingActionButton = {
                 TombolTambahTugas(
-                    onClick = { tugasViewModel.bukaForm() }
+                    onClick = {
+                        tugasViewModel.bukaForm()
+                    }
                 )
             }
         ) { innerPadding ->
@@ -79,9 +94,7 @@ fun App() {
                         if (tampilkanTentang) {
                             Text("Tema: Pengingat Tugas Kuliah")
                             Text("Platform: ${getPlatform().name}")
-
                             Spacer(modifier = Modifier.height(8.dp))
-
                             Text("Anggota Kelompok:")
                             Text("1. Adhitya Warman - 124140007")
                             Text("2. Muhammad Ghifar - 124140091")
@@ -109,11 +122,15 @@ fun App() {
                             tenggat = state.tenggat,
                             pesanError = state.pesanError,
                             onJudulBerubah = tugasViewModel::ubahJudul,
-                            onMataKuliahBerubah =
-                                tugasViewModel::ubahMataKuliah,
+                            onMataKuliahBerubah = tugasViewModel::ubahMataKuliah,
                             onTenggatBerubah = tugasViewModel::ubahTenggat,
                             onSimpan = tugasViewModel::simpanTugas,
-                            onBatal = tugasViewModel::tutupForm
+                            onBatal = tugasViewModel::tutupForm,
+                            onMintaSaran = tugasViewModel::mintaSaranAI,
+                            saranAI = state.saranAI,
+                            sedangMemintaSaran = state.sedangMemintaSaran,
+                            onGunakanSaran = tugasViewModel::gunakanSaranAI,
+                            onAbaikanSaran = tugasViewModel::abaikanSaranAI
                         )
                     }
                 }

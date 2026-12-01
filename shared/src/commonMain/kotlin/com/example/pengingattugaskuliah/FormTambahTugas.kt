@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.pengingattugaskuliah.ai.SaranTugas
 
 @Composable
 fun FormTambahTugas(
@@ -20,7 +21,12 @@ fun FormTambahTugas(
     onMataKuliahBerubah: (String) -> Unit,
     onTenggatBerubah: (String) -> Unit,
     onSimpan: () -> Unit,
-    onBatal: () -> Unit
+    onBatal: () -> Unit,
+    onMintaSaran: () -> Unit = {},
+    saranAI: SaranTugas? = null,
+    sedangMemintaSaran: Boolean = false,
+    onGunakanSaran: (SaranTugas) -> Unit = {},
+    onAbaikanSaran: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -45,6 +51,49 @@ fun FormTambahTugas(
             label = "Tenggat (YYYY-MM-DD)",
             onNilaiBerubah = onTenggatBerubah
         )
+
+        OutlinedButton(
+            onClick = onMintaSaran,
+            enabled = !sedangMemintaSaran &&
+                    judul.isNotBlank() &&
+                    mataKuliah.isNotBlank() &&
+                    tenggat.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                if (sedangMemintaSaran) {
+                    "AI sedang menganalisis..."
+                } else {
+                    "Minta Rekomendasi AI"
+                }
+            )
+        }
+
+        if (saranAI != null) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Rekomendasi AI")
+                Text("Kategori: ${saranAI.kategori}")
+                Text("Urgensi: ${saranAI.urgensi}")
+                Text("Alasan: ${saranAI.alasan}")
+
+                Button(
+                    onClick = { onGunakanSaran(saranAI) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Gunakan Saran")
+                }
+
+                OutlinedButton(
+                    onClick = onAbaikanSaran,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Abaikan")
+                }
+            }
+        }
 
         if (pesanError != null) {
             Text(pesanError)

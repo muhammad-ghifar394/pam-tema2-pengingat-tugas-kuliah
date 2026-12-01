@@ -1,0 +1,27 @@
+CREATE TABLE TugasLokal (
+    id INTEGER NOT NULL PRIMARY KEY,
+    judul TEXT NOT NULL,
+    kodeMataKuliah TEXT NOT NULL,
+    namaMataKuliah TEXT NOT NULL,
+    sksMataKuliah INTEGER NOT NULL,
+    tenggat TEXT NOT NULL,
+    catatan TEXT,
+    statusTipe TEXT NOT NULL,
+    statusProgres INTEGER NOT NULL DEFAULT 0,
+    statusDikumpulkanPada TEXT
+);
+
+semua:
+SELECT * FROM TugasLokal ORDER BY tenggat ASC, id ASC;
+
+byId:
+SELECT * FROM TugasLokal WHERE id = ?;
+
+simpan:
+INSERT OR REPLACE INTO TugasLokal(
+    id, judul, kodeMataKuliah, namaMataKuliah, sksMataKuliah,
+    tenggat, catatan, statusTipe, statusProgres, statusDikumpulkanPada
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+hapusSemua:
+DELETE FROM TugasLokal;

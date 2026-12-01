@@ -1,41 +1,52 @@
 
 package com.example.pengingattugaskuliah
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.example.pengingattugaskuliah.ai.AsistenGemini
+import com.example.pengingattugaskuliah.data.SumberTugasOffline
+import com.example.pengingattugaskuliah.db.DatabaseDriverFactory
+import com.example.pengingattugaskuliah.platform.rememberAmbilFoto
+import com.example.pengingattugaskuliah.platform.rememberPengingatNotifikasi
 
 @Composable
-fun App(apiKey: String = "") {
+fun App(
+    apiKey: String = "",
+    driverFactory: DatabaseDriverFactory? = null
+) {
     MaterialTheme {
-        val factory = remember(apiKey) {
+        val sumberOffline = remember(driverFactory) {
+            driverFactory?.let { SumberTugasOffline(it) }
+        }
+
+        val factory = remember(apiKey, sumberOffline) {
             viewModelFactory {
                 initializer {
                     TugasViewModel(
+                        sumberOffline = sumberOffline,
                         asistenTugas = AsistenGemini(apiKey)
                     )
                 }
@@ -45,101 +56,143 @@ fun App(apiKey: String = "") {
         val tugasViewModel: TugasViewModel = viewModel(
             factory = factory
         )
+
+        val pengambilFoto = rememberAmbilFoto()
+        val pengingatNotifikasi = rememberPengingatNotifikasi()
         val state by tugasViewModel.uiState.collectAsState()
+        val navController = rememberNavController()
+        val backStackEntry by navController.currentBackStackEntryAsState()
+        val currentRoute = backStackEntry?.destination?.route
 
-        var tampilkanTentang by remember {
-            mutableStateOf(false)
-        }
+        val tampilkanBottomBar = currentRoute in setOf(
+            RuteDaftarTugas::class.qualifiedName,
+            RuteStatistikTugas::class.qualifiedName,
+            RuteTentangKelompok::class.qualifiedName
+        )
 
-        Scaffold(
-            floatingActionButton = {
-                TombolTambahTugas(
-                    onClick = {
-                        tugasViewModel.bukaForm()
-                    }
-                )
-            }
-        ) { innerPadding ->
+        val tampilkanFab = currentRoute == RuteDaftarTugas::class.qualifiedName
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "PENGINGAT TUGAS KULIAH",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text("Aplikasi untuk mencatat tugas kuliah")
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Button(
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color(0xFFF8F9FA)
+        ) {
+            Scaffold(
+                containerColor = Color(0xFFF8F9FA),
+                floatingActionButton = {
+                    if (tampilkanFab) {
+                        TombolTambahTugas(
                             onClick = {
-                                tampilkanTentang = !tampilkanTentang
+                                tugasViewModel.bukaForm()
+                                navController.navigate(RuteFormTugas)
                             }
-                        ) {
-                            Text("Tentang Aplikasi")
-                        }
-
-                        if (tampilkanTentang) {
-                            Text("Tema: Pengingat Tugas Kuliah")
-                            Text("Platform: ${getPlatform().name}")
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("Anggota Kelompok:")
-                            Text("1. Adhitya Warman - 124140007")
-                            Text("2. Muhammad Ghifar - 124140091")
-                            Text("3. Roy Kurniawan - 124140024")
-                            Text("4. Reza Lesmana Julgi - 124140115")
+                        )
+                    }
+                },
+                bottomBar = {
+                    if (tampilkanBottomBar) {
+                        NavigationBar(containerColor = Color.White) {
+                            menuBawahTugas.forEach { item ->
+                                NavigationBarItem(
+                                    selected = currentRoute == item.routeId,
+                                    onClick = {
+                                        navController.navigate(item.rute) {
+                                            popUpTo(
+                                                navController.graph.findStartDestination().id
+                                            ) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    icon = {},
+                                    label = { Text(item.label) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedTextColor = Color(0xFF0A66C2),
+                                        indicatorColor = Color(0xFFE7F0FA)
+                                    )
+                                )
+                            }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = "Daftar Tugas",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text("${state.daftarTugas.size} tugas terdaftar")
                 }
+            ) { innerPadding ->
+                NavHost(
+                    navController = navController,
+                    startDestination = RuteDaftarTugas,
+                    modifier = Modifier.padding(innerPadding)
+                ) {
+                    composable<RuteDaftarTugas> {
+                        LayarDaftarTugas(
+                            keadaan = state.keadaan,
+                            onCobaLagi = tugasViewModel::muatDaftar,
+                            onBukaDetail = { id ->
+                                navController.navigate(
+                                    RuteDetailTugas(tugasId = id)
+                                )
+                            },
+                            pesanSinkronisasi = state.pesanSinkronisasi,
+                            sedangMenyegarkan = state.sedangMenyegarkan
+                        )
+                    }
 
-                if (state.tampilkanForm) {
-                    item {
-                        FormTambahTugas(
-                            judul = state.judul,
-                            mataKuliah = state.mataKuliah,
-                            tenggat = state.tenggat,
-                            pesanError = state.pesanError,
+                    composable<RuteFormTugas> {
+                        LaunchedEffect(state.pesanKirim) {
+                            if (state.pesanKirim == "Tugas terkirim") {
+                                tugasViewModel.resetPesanKirim()
+                                navController.popBackStack()
+                            }
+                        }
+
+                        LayarFormTugas(
+                            uiState = state,
                             onJudulBerubah = tugasViewModel::ubahJudul,
                             onMataKuliahBerubah = tugasViewModel::ubahMataKuliah,
                             onTenggatBerubah = tugasViewModel::ubahTenggat,
-                            onSimpan = tugasViewModel::simpanTugas,
-                            onBatal = tugasViewModel::tutupForm,
-                            onMintaSaran = tugasViewModel::mintaSaranAI,
-                            saranAI = state.saranAI,
-                            sedangMemintaSaran = state.sedangMemintaSaran,
-                            onGunakanSaran = tugasViewModel::gunakanSaranAI,
-                            onAbaikanSaran = tugasViewModel::abaikanSaranAI
+                            onAmbilFoto = {
+                                tugasViewModel.mintaLampiranFoto(pengambilFoto)
+                            },
+                            onHapusLampiran = tugasViewModel::hapusLampiranFoto,
+                            onSimpanDanKembali = tugasViewModel::simpanTugas,
+                            onBatal = {
+                                tugasViewModel.tutupForm()
+                                navController.popBackStack()
+                            }
                         )
                     }
-                }
 
-                items(
-                    items = olahDaftarTugas(state.daftarTugas),
-                    key = { tugas -> tugas.id }
-                ) { tugas ->
-                    CardTugas(tugas = tugas)
+                    composable<RuteDetailTugas> { entry ->
+                        val ruteDetail = entry.toRoute<RuteDetailTugas>()
+                        val tugasDipilih = state.daftarTugas.find {
+                            it.id == ruteDetail.tugasId
+                        }
+
+                        LayarDetailTugas(
+                            tugas = tugasDipilih,
+                            pesanNotifikasi = state.pesanNotifikasi,
+                            izinNotifikasiDitolak = state.izinNotifikasiDitolak,
+                            onKirimPengingat = { tugas ->
+                                tugasViewModel.kirimPengingatTugas(
+                                    tugas,
+                                    pengingatNotifikasi
+                                )
+                            },
+                            onKembali = {
+                                tugasViewModel.resetPesanNotifikasi()
+                                navController.popBackStack()
+                            }
+                        )
+                    }
+
+                    composable<RuteStatistikTugas> {
+                        LayarStatistikTugas(
+                            daftarTugas = state.daftarTugas
+                        )
+                    }
+
+                    composable<RuteTentangKelompok> {
+                        LayarTentangKelompok()
+                    }
                 }
             }
         }

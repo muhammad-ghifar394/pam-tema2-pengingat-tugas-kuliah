@@ -101,24 +101,26 @@ Checkpoint Pertemuan 4 mengembangkan aplikasi Pengingat Tugas Kuliah dengan mene
 
 ## Pertemuan 5. Navigasi Antar Layar
 
+### Yang dibuat minggu ini:
+
+- Pembuatan rute bertipe (`@Serializable`) di `RuteTugas.kt` untuk daftar tugas, form tambah tugas, detail tugas, statistik, dan tentang aplikasi.
+- Pemasangan `NavHost` dan menu bawah (`NavigationBar`) di `App.kt` dengan pengaturan `popUpTo` (`saveState = true`), `launchSingleTop = true`, dan `restoreState = true` agar perpindahan tab tidak menumpuk back stack.
+- Pembuatan layar detail tugas yang membaca argumen `tugasId` melalui `toRoute<RuteDetailTugas>()`, serta layar statistik dan tentang kelompok.
+
 ### Peta Navigasi
 
-```text
-[Bottom Navigation]
- ├── RuteDaftarTugas (Daftar Tugas)
- │    ├── FAB (+) ───────────► RuteFormTugas (Tambah Tugas) ──[Simpan / Batal]──► popBackStack()
- │    └── Klik CardTugas ────► RuteDetailTugas(tugasId: Int) ─[Kembali]──────────► popBackStack()
- ├── RuteStatistikTugas (Ringkasan Status Tugas)
- └── RuteTentangKelompok (Info Tema, Platform & Anggota)
-```
+- Tab **Daftar Tugas** (`RuteDaftarTugas`) -> tombol tambah (+) ke **Form Tambah Tugas** (`RuteFormTugas`), lalu kembali ke daftar saat simpan atau batal (`popBackStack()`).
+- Tab **Daftar Tugas** (`RuteDaftarTugas`) -> klik `CardTugas` ke **Detail Tugas** (`RuteDetailTugas(tugasId)`), lalu kembali ke daftar (`popBackStack()`).
+- Tab **Statistik** (`RuteStatistikTugas`) -> menampilkan ringkasan jumlah tugas per status.
+- Tab **Tentang** (`RuteTentangKelompok`) -> menampilkan informasi tema, platform, dan anggota kelompok.
 
-| Rute (@Serializable) | Layar / Tujuan | Argumen | Menu Bawah | Catatan Alur |
+| Rute (`@Serializable`) | Layar / Tujuan | Argumen | Menu Bawah | Catatan Alur |
 | :--- | :--- | :--- | :---: | :--- |
-| RuteDaftarTugas | Daftar Tugas | - | Ya | startDestination, menampilkan daftar tugas urut tenggat & tombol tambah |
-| RuteFormTugas | Form Tambah Tugas | - | Tidak | Menambah tugas baru lewat TugasViewModel, kembali dengan popBackStack() |
-| RuteDetailTugas(tugasId) | Detail Tugas | 	ugasId: Int | Tidak | Dibuka dari item tugas (	oRoute), menampilkan detail & status tugas |
-| RuteStatistikTugas | Statistik Tugas | - | Ya | Menampilkan jumlah tugas berdasarkan status (Belum dikerjakan, Dikerjakan, Selesai) |
-| RuteTentangKelompok | Tentang Aplikasi | - | Ya | Menampilkan tema, platform (getPlatform().name), dan daftar anggota kelompok |
+| `RuteDaftarTugas` | Daftar Tugas | - | Ya | Halaman awal, menampilkan daftar tugas urut tenggat dan tombol tambah |
+| `RuteFormTugas` | Form Tambah Tugas | - | Tidak | Menambah tugas baru lewat `TugasViewModel`, kembali dengan `popBackStack()` |
+| `RuteDetailTugas(tugasId)` | Detail Tugas | `tugasId: Int` | Tidak | Dibuka dari item tugas memakai `toRoute`, menampilkan detail dan status tugas |
+| `RuteStatistikTugas` | Statistik Tugas | - | Ya | Menampilkan jumlah tugas berdasarkan status (Belum dikerjakan, Dikerjakan, Selesai) |
+| `RuteTentangKelompok` | Tentang Aplikasi | - | Ya | Menampilkan tema, platform (`getPlatform().name`), dan daftar anggota kelompok |
 
 ## Pertemuan 6. Networking REST API dengan Ktor
 
@@ -128,29 +130,28 @@ Base URL: `https://jsonplaceholder.typicode.com`
 
 | Method | Endpoint | Fungsi di `TugasApi` | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/todos` | `ambilSemua()` | Mengambil daftar seluruh tugas dari server |
+| `GET` | `/todos` | `ambilSemua()` | Mengambil seluruh daftar tugas dari server |
 | `GET` | `/todos/{id}` | `ambilSatu(id)` | Mengambil detail satu tugas berdasarkan ID |
-| `POST` | `/todos` | `kirim(tugas)` | Mengirim tugas baru dalam format JSON |
+| `POST` | `/todos` | `kirim(tugas)` | Mengirim data tugas baru dalam format JSON |
 
 ### Yang dibuat minggu ini:
 
-- Pemasangan Ktor Client (`ContentNegotiation` dan `kotlinx-serialization-json`) dengan engine per platform serta izin `INTERNET` di `AndroidManifest.xml`.
-- Pembuatan `TugasDto.kt` dan konversi `keTugas()` untuk memetakan JSON API ke model domain `Tugas`.
-- Pembuatan `buatClient()` dan kelas `TugasApi` di `TugasApi.kt` untuk operasi `GET` semua, `GET` satu, dan `POST`.
-- Pembuatan `SumberTugasJaringan` dan fungsi `pesanUntuk(e)` di `SumberTugasJaringan.kt` untuk menerjemahkan error HTTP, timeout, serialisasi, dan jaringan.
-- Penerapan empat keadaan layar (`Memuat`, `Berhasil`, `Gagal` dengan tombol Coba Lagi, dan `Kosong`) di `TugasUiState.kt`, `TugasViewModel.kt`, dan `LayarNavigasiTugas.kt`, serta pengiriman form ke jaringan.
-- Pengujian unit untuk API, repository jaringan, dan ViewModel pada `commonTest` (`./gradlew :shared:jvmTest`).
-
+- Pemasangan Ktor Client (`ContentNegotiation` dan `kotlinx-serialization-json`) beserta engine untuk masing-masing platform, dan penambahan izin `INTERNET` di `AndroidManifest.xml`.
+- Pembuatan `TugasDto.kt` dan fungsi `keTugas()` untuk mengubah data JSON dari API menjadi model `Tugas`.
+- Pembuatan fungsi `buatClient()` dan kelas `TugasApi` di `TugasApi.kt` untuk operasi `GET` semua, `GET` satu, dan `POST`.
+- Pembuatan `SumberTugasJaringan` dan fungsi `pesanUntuk(e)` di `SumberTugasJaringan.kt` untuk menangani error jaringan, timeout, HTTP, dan serialisasi.
+- Penerapan empat keadaan layar (`Memuat`, `Berhasil`, `Gagal` dengan tombol Coba Lagi, dan `Kosong`) di `TugasUiState.kt`, `TugasViewModel.kt`, dan `LayarNavigasiTugas.kt`, serta pengiriman form ke API.
+- Pengujian unit untuk API, repository jaringan, dan ViewModel di `commonTest` (`./gradlew :shared:jvmTest`).
 
 ## Pertemuan 7. Penyimpanan Lokal dan Offline-first
 
 ### Yang dibuat minggu ini:
 
-- Konfigurasi SQLDelight 2.0.2 pada proyek Kotlin Multiplatform (Pengingat Tugas Kuliah) beserta skema tabel TugasLokal dan DrafTugas.
-- Implementasi expect/ctual DatabaseDriverFactory untuk platform Android, JVM (Desktop), dan iOS.
-- Pembuatan SumberTugasOffline di commonMain/data untuk persistensi lokal, penyegaran data dalam transaksi database, pemantauan reaktif via Flow, dan penyimpanan draf form otomatis.
-- Integrasi SumberTugasOffline ke TugasUiState, TugasViewModel, LayarNavigasiTugas, App.kt, serta entry point tiap platform (MainActivity.kt, desktopApp/main.kt, dan MainViewController.kt).
-- Pengujian tampilan daftar tugas saat Mode Pesawat aktif setelah aplikasi ditutup dan dibuka ulang, dengan data tetap tersaji dari penyimpanan lokal.
+- Pemasangan SQLDelight 2.0.2 pada proyek serta pembuatan skema tabel `TugasLokal` dan `DrafTugas`.
+- Pembuatan `expect`/`actual` `DatabaseDriverFactory` untuk platform Android, JVM (Desktop), dan iOS.
+- Pembuatan `SumberTugasOffline` di `commonMain/data` untuk menyimpan data tugas ke database lokal, menyegarkan data dari jaringan, memantau perubahan data lewat `Flow`, dan menyimpan draf form secara otomatis.
+- Integrasi `SumberTugasOffline` ke `TugasUiState`, `TugasViewModel`, `LayarNavigasiTugas`, `App.kt`, serta entry point tiap platform (`MainActivity.kt`, `desktopApp/main.kt`, dan `MainViewController.kt`).
+- Pengujian daftar tugas dalam Mode Pesawat setelah aplikasi ditutup dan dibuka ulang untuk memastikan data tetap tampil dari penyimpanan lokal.
 
 ### Dokumentasi Mode Pesawat
 
@@ -161,21 +162,21 @@ Base URL: `https://jsonplaceholder.typicode.com`
 ### Yang dibuat minggu ini:
 
 1. **Interface / `expect` di `commonMain` lengkap dengan versi fake**:
-   - `PengambilFoto` (`rememberAmbilFoto()`, `HasilAmbilFoto`, dan `PengambilFotoFake`) di `shared/src/commonMain/kotlin/.../platform/PengambilFoto.kt`.
-   - `PengingatNotifikasi` (`rememberPengingatNotifikasi()`, `HasilNotifikasi`, dan `PengingatNotifikasiFake`) di `shared/src/commonMain/kotlin/.../platform/PengingatNotifikasi.kt`.
+- `PengambilFoto` (`rememberAmbilFoto()`, `HasilAmbilFoto`, dan `PengambilFotoFake`) di `shared/src/commonMain/kotlin/.../platform/PengambilFoto.kt`.
+- `PengingatNotifikasi` (`rememberPengingatNotifikasi()`, `HasilNotifikasi`, dan `PengingatNotifikasiFake`) di `shared/src/commonMain/kotlin/.../platform/PengingatNotifikasi.kt`.
 2. **Implementasi per platform (`actual`)**:
-   - **Android (`androidMain`)**: mengambil foto soal via `ActivityResultContracts.TakePicturePreview` setelah izin `CAMERA` disetujui, serta mengirim notifikasi lokal via `NotificationManagerCompat` setelah izin `POST_NOTIFICATIONS` disetujui (Android 13+).
-   - **Desktop (`jvmMain`)**: memilih berkas gambar lampiran via `java.awt.FileDialog` dan mengirim notifikasi desktop via `java.awt.SystemTray`.
-   - **iOS (`iosMain`)**: pemeriksaan/permintaan izin kamera via `AVCaptureDevice` dan penjadwalan notifikasi lokal via `UNUserNotificationCenter`.
+- **Android (`androidMain`)**: mengambil foto soal via `ActivityResultContracts.TakePicturePreview` setelah izin `CAMERA` disetujui, serta mengirim notifikasi lokal via `NotificationManagerCompat` setelah izin `POST_NOTIFICATIONS` disetujui (Android 13+).
+- **Desktop (`jvmMain`)**: memilih berkas gambar lampiran via `java.awt.FileDialog` dan mengirim notifikasi desktop via `java.awt.SystemTray`.
+- **iOS (`iosMain`)**: pemeriksaan/permintaan izin kamera via `AVCaptureDevice` dan penjadwalan notifikasi lokal via `UNUserNotificationCenter`.
 3. **Deklarasi izin di dua tempat & diminta saat tombol ditekan**:
-   - `androidApp/src/main/AndroidManifest.xml`: `CAMERA`, `POST_NOTIFICATIONS`, serta `<uses-feature android:name="android.hardware.camera" android:required="false" />`.
-   - `iosApp/iosApp/Info.plist`: `NSCameraUsageDescription` dan `NSPhotoLibraryUsageDescription`.
-   - Izin runtime tidak diminta saat aplikasi dibuka, melainkan saat pengguna menekan tombol **Ambil Foto Soal (Opsional)** di form atau **Aktifkan Pengingat Notifikasi** di layar detail tugas.
+- `androidApp/src/main/AndroidManifest.xml`: `CAMERA`, `POST_NOTIFICATIONS`, serta `<uses-feature android:name="android.hardware.camera" android:required="false" />`.
+- `iosApp/iosApp/Info.plist`: `NSCameraUsageDescription` dan `NSPhotoLibraryUsageDescription`.
+- Izin runtime tidak diminta saat aplikasi dibuka, melainkan saat pengguna menekan tombol **Ambil Foto Soal (Opsional)** di form atau **Aktifkan Pengingat Notifikasi** di layar detail tugas.
 4. **Jalur saat izin ditolak**:
-   - Jika izin kamera ditolak, muncul pesan pemberitahuan di form dan pengguna **tetap bisa menyimpan tugas tanpa foto lampiran**.
-   - Jika izin notifikasi ditolak, muncul pesan pemberitahuan di detail tugas dan pengguna **tetap bisa memantau seluruh tugas di daftar tugas** (termasuk saat offline).
+- Jika izin kamera ditolak, muncul pesan pemberitahuan di form dan pengguna **tetap bisa menyimpan tugas tanpa foto lampiran**.
+- Jika izin notifikasi ditolak, muncul pesan pemberitahuan di detail tugas dan pengguna **tetap bisa memantau seluruh tugas di daftar tugas** (termasuk saat offline).
 5. **Pengujian unit**:
-   - `FiturPlatformTest` di `commonTest` menguji jalur berhasil maupun izin ditolak memakai `PengambilFotoFake` dan `PengingatNotifikasiFake`.
+- `FiturPlatformTest` di `commonTest` menguji jalur berhasil maupun izin ditolak memakai `PengambilFotoFake` dan `PengingatNotifikasiFake`.
 
 ### Checklist Checkpoint Minggu 8
 

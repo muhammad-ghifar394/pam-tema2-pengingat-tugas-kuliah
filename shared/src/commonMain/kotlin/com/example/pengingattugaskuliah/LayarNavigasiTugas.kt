@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -158,6 +160,8 @@ fun LayarFormTugas(
     onJudulBerubah: (String) -> Unit,
     onMataKuliahBerubah: (String) -> Unit,
     onTenggatBerubah: (String) -> Unit,
+    onAmbilFoto: () -> Unit = {},
+    onHapusLampiran: () -> Unit = {},
     onSimpanDanKembali: () -> Unit,
     onBatal: () -> Unit,
     modifier: Modifier = Modifier
@@ -165,6 +169,7 @@ fun LayarFormTugas(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -180,9 +185,14 @@ fun LayarFormTugas(
             tenggat = uiState.tenggat,
             pesanError = uiState.pesanError,
             bisaSimpan = uiState.bisaSimpan && !uiState.sedangMengirim,
+            namaLampiranFoto = uiState.namaLampiranFoto,
+            pesanLampiran = uiState.pesanLampiran,
+            izinKameraDitolak = uiState.izinKameraDitolak,
             onJudulBerubah = onJudulBerubah,
             onMataKuliahBerubah = onMataKuliahBerubah,
             onTenggatBerubah = onTenggatBerubah,
+            onAmbilFoto = onAmbilFoto,
+            onHapusLampiran = onHapusLampiran,
             onSimpan = onSimpanDanKembali,
             onBatal = onBatal
         )
@@ -196,11 +206,15 @@ fun LayarFormTugas(
 fun LayarDetailTugas(
     tugas: Tugas?,
     onKembali: () -> Unit,
+    pesanNotifikasi: String? = null,
+    izinNotifikasiDitolak: Boolean = false,
+    onKirimPengingat: (Tugas) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -229,6 +243,27 @@ fun LayarDetailTugas(
                     Text("Tenggat: ${tugas.tenggat}")
                     Text("Status: ${tugas.status.label()}")
                     Text("Catatan: ${tugas.catatan ?: "-"}")
+                }
+            }
+            OutlinedButton(
+                onClick = { onKirimPengingat(tugas) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Aktifkan Pengingat Notifikasi")
+            }
+            if (pesanNotifikasi != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (izinNotifikasiDitolak) Color(0xFFFFF3E0) else Color(0xFFE7F0FA)
+                    )
+                ) {
+                    Text(
+                        text = pesanNotifikasi,
+                        color = if (izinNotifikasiDitolak) Color(0xFF9A3412) else biruAksen,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp)
+                    )
                 }
             }
         }

@@ -8,6 +8,10 @@ import com.example.pengingattugaskuliah.data.pesanUntuk
 import com.example.pengingattugaskuliah.model.MataKuliah
 import com.example.pengingattugaskuliah.model.StatusTugas
 import com.example.pengingattugaskuliah.model.Tugas
+import com.example.pengingattugaskuliah.platform.HasilAmbilFoto
+import com.example.pengingattugaskuliah.platform.HasilNotifikasi
+import com.example.pengingattugaskuliah.platform.PengambilFoto
+import com.example.pengingattugaskuliah.platform.PengingatNotifikasi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -155,6 +159,93 @@ class TugasViewModel(
         _uiState.value = _uiState.value.copy(pesanKirim = null)
     }
 
+    fun mintaLampiranFoto(pengambilFoto: PengambilFoto) {
+        pengambilFoto.ambil { hasil ->
+            prosesHasilFoto(hasil)
+        }
+    }
+
+    fun prosesHasilFoto(hasil: HasilAmbilFoto) {
+        when (hasil) {
+            is HasilAmbilFoto.Berhasil -> {
+                val ukuranKb = (hasil.ukuranByte / 1024).coerceAtLeast(1)
+                _uiState.value = _uiState.value.copy(
+                    namaLampiranFoto = hasil.namaFile,
+                    ukuranLampiranFotoByte = hasil.ukuranByte,
+                    pesanLampiran = "Foto terlampir: ${hasil.namaFile} (~$ukuranKb KB).",
+                    izinKameraDitolak = false
+                )
+            }
+            is HasilAmbilFoto.IzinDitolak -> {
+                _uiState.value = _uiState.value.copy(
+                    pesanLampiran = hasil.pesan,
+                    izinKameraDitolak = true
+                )
+            }
+            HasilAmbilFoto.Dibatalkan -> {
+                _uiState.value = _uiState.value.copy(
+                    pesanLampiran = "Pengambilan foto dibatalkan. Tugas tetap bisa disimpan tanpa foto.",
+                    izinKameraDitolak = false
+                )
+            }
+            is HasilAmbilFoto.Gagal -> {
+                _uiState.value = _uiState.value.copy(
+                    pesanLampiran = hasil.pesan,
+                    izinKameraDitolak = false
+                )
+            }
+        }
+    }
+
+    fun hapusLampiranFoto() {
+        _uiState.value = _uiState.value.copy(
+            namaLampiranFoto = null,
+            ukuranLampiranFotoByte = null,
+            pesanLampiran = null,
+            izinKameraDitolak = false
+        )
+    }
+
+    fun kirimPengingatTugas(tugas: Tugas, pengingat: PengingatNotifikasi) {
+        pengingat.kirimPengingat(
+            judulTugas = tugas.judul,
+            mataKuliah = tugas.mataKuliah.nama,
+            tenggat = tugas.tenggat
+        ) { hasil ->
+            prosesHasilNotifikasi(hasil)
+        }
+    }
+
+    fun prosesHasilNotifikasi(hasil: HasilNotifikasi) {
+        when (hasil) {
+            is HasilNotifikasi.Terkirim -> {
+                _uiState.value = _uiState.value.copy(
+                    pesanNotifikasi = hasil.pesan,
+                    izinNotifikasiDitolak = false
+                )
+            }
+            is HasilNotifikasi.IzinDitolak -> {
+                _uiState.value = _uiState.value.copy(
+                    pesanNotifikasi = hasil.pesan,
+                    izinNotifikasiDitolak = true
+                )
+            }
+            is HasilNotifikasi.Gagal -> {
+                _uiState.value = _uiState.value.copy(
+                    pesanNotifikasi = hasil.pesan,
+                    izinNotifikasiDitolak = false
+                )
+            }
+        }
+    }
+
+    fun resetPesanNotifikasi() {
+        _uiState.value = _uiState.value.copy(
+            pesanNotifikasi = null,
+            izinNotifikasiDitolak = false
+        )
+    }
+
     fun ubahJudul(nilai: String) {
         val state = _uiState.value
         _uiState.value = state.copy(
@@ -214,7 +305,7 @@ class TugasViewModel(
                 sks = 3
             ),
             tenggat = state.tenggat.trim(),
-            catatan = null,
+            catatan = state.namaLampiranFoto?.let { "Lampiran foto: $it" },
             status = StatusTugas.BelumDikerjakan
         )
 
@@ -246,6 +337,10 @@ class TugasViewModel(
                     judul = "",
                     mataKuliah = "",
                     tenggat = "",
+                    namaLampiranFoto = null,
+                    ukuranLampiranFotoByte = null,
+                    pesanLampiran = null,
+                    izinKameraDitolak = false,
                     pesanError = null,
                     pesanKirim = "Tugas terkirim",
                     sedangMengirim = false,

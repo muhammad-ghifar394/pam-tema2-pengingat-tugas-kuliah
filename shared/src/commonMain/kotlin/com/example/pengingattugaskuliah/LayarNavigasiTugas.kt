@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.pengingattugaskuliah.ai.SaranTugas
 import com.example.pengingattugaskuliah.model.StatusTugas
 import com.example.pengingattugaskuliah.model.Tugas
 import com.example.pengingattugaskuliah.model.label
@@ -162,6 +163,11 @@ fun LayarFormTugas(
     onTenggatBerubah: (String) -> Unit,
     onAmbilFoto: () -> Unit = {},
     onHapusLampiran: () -> Unit = {},
+    onMintaSaran: () -> Unit = {},
+    onGunakanSaran: (SaranTugas) -> Unit = {},
+    onAbaikanSaran: () -> Unit = {},
+    onUbahKategori: (String?) -> Unit = {},
+    onUbahUrgensi: (String?) -> Unit = {},
     onSimpanDanKembali: () -> Unit,
     onBatal: () -> Unit,
     modifier: Modifier = Modifier
@@ -193,6 +199,15 @@ fun LayarFormTugas(
             onTenggatBerubah = onTenggatBerubah,
             onAmbilFoto = onAmbilFoto,
             onHapusLampiran = onHapusLampiran,
+            onMintaSaran = onMintaSaran,
+            saranAI = uiState.saranAI,
+            sedangMemintaSaran = uiState.sedangMemintaSaran,
+            kategoriDipilih = uiState.kategoriDipilih,
+            urgensiDipilih = uiState.urgensiDipilih,
+            onUbahKategori = onUbahKategori,
+            onUbahUrgensi = onUbahUrgensi,
+            onGunakanSaran = onGunakanSaran,
+            onAbaikanSaran = onAbaikanSaran,
             onSimpan = onSimpanDanKembali,
             onBatal = onBatal
         )

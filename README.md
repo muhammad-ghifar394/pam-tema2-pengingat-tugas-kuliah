@@ -191,3 +191,51 @@ Base URL: `https://jsonplaceholder.typicode.com`
 - **Unit test (`commonTest` via JVM)**: `./gradlew :shared:jvmTest`
 - **Build APK Android**: `./gradlew :androidApp:assembleDebug`
 - **Jalankan Desktop**: `./gradlew :desktopApp:run`
+
+## Pertemuan 9. Integrasi Fitur AI (Gemini Structured JSON)
+
+### Yang dibuat minggu ini:
+
+1. **Prompt tema (`PromptTugas.kt`)**:
+   - Menyusun prompt terstruktur berisi **PERAN**, **KONTEKS** (judul, mata kuliah, tenggat), daftar nilai yang diperbolehkan, **FORMAT** JSON 3 field (`kategori`, `urgensi`, `alasan`), **CONTOH**, dan **ATURAN** di `shared/src/commonMain/kotlin/.../ai/PromptTugas.kt`.
+2. **Skema, data class, & panggilan Gemini JSON (`SkemaSaran.kt`, `SaranTugas.kt`, `AsistenGemini.kt`)**:
+   - `SaranTugas` (`@Serializable`) dan `SkemaSaran` mendefinisikan nilai valid untuk `kategori` (`Akademik`, `Administrasi`, `Organisasi`, `Pribadi`, `Lainnya`) dan `urgensi` (`Rendah`, `Sedang`, `Tinggi`).
+   - `AsistenGemini` melakukan satu panggilan ke endpoint `gemini-2.5-flash:generateContent` dengan `responseMimeType = "application/json"` dan `responseSchema` eksplisit, lalu mem-parse serta memvalidasi keluaran JSON langsung ke `SaranTugas` melalui `parseSaranTugasJson()`.
+   - Versi fake `AsistenTugasPalsu` disediakan untuk pengujian terisolasi di `commonTest`.
+3. **Saran AI yang bisa dikoreksi & tidak tersimpan otomatis (`FormTambahTugas.kt`, `TugasViewModel.kt`, `App.kt`)**:
+   - Hasil analisis tampil pada kartu berlabel **Saran AI** dengan tombol **Gunakan Saran** dan **Abaikan**, dan tidak otomatis menyimpan tugas.
+   - Pengguna dapat mengoreksi pilihan **Kategori Tugas** dan **Tingkat Urgensi** melalui `FilterChip` sebelum menekan tombol **Simpan Tugas**.
+4. **Keamanan kunci API (`local.properties`)**:
+   - Kunci `GEMINI_API_KEY` dibaca dari `local.properties` ke `BuildConfig.GEMINI_API_KEY` pada `androidApp/build.gradle.kts` (serta dimuat dari `local.properties` / variabel lingkungan pada `desktopApp/main.kt`).
+   - File `local.properties` masuk daftar `.gitignore` dan tidak tersimpan dalam riwayat commit Git.
+   - Contoh konfigurasi di `local.properties`:
+     ```properties
+     GEMINI_API_KEY=masukkan_api_key_gemini_anda
+     ```
+
+### Tabel 10 Kasus Uji & Akurasi
+
+Diperbarui setiap prompt berubah (terverifikasi otomatis lewat `AsistenTugasTest` pada `./gradlew :shared:jvmTest`):
+
+| No | Judul Tugas | Mata Kuliah | Tenggat | Target Kategori | Target Urgensi | Hasil | Status |
+| :-: | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
+| 1 | Laporan Praktikum UAS | Pengembangan Aplikasi Mobile | 2026-12-02 | Akademik | Tinggi | Akademik / Tinggi | Cocok |
+| 2 | Makalah Bab 2 | Rekayasa Perangkat Lunak | 2026-12-10 | Akademik | Sedang | Akademik / Sedang | Cocok |
+| 3 | Ringkasan Bacaan Opsional | Sistem Operasi | 2026-12-20 | Akademik | Rendah | Akademik / Rendah | Cocok |
+| 4 | Pengisian KRS Semester Genap | Administrasi Akademik | Besok | Administrasi | Tinggi | Administrasi / Tinggi | Cocok |
+| 5 | Pengajuan Surat Keterangan Aktif | Administrasi Prodi | 2026-12-14 | Administrasi | Sedang | Administrasi / Sedang | Cocok |
+| 6 | Rapat Evaluasi Panitia | Organisasi Himpunan | 2026-12-09 | Organisasi | Sedang | Organisasi / Sedang | Cocok |
+| 7 | Presentasi Final UKM | Organisasi Mahasiswa | Hari ini | Organisasi | Tinggi | Organisasi / Tinggi | Cocok |
+| 8 | Jadwal Belajar Mandiri Kotlin | Pribadi | 2026-12-22 | Pribadi | Rendah | Pribadi / Rendah | Cocok |
+| 9 | Perpanjangan Berkas Beasiswa | Administrasi Kemahasiswaan | 2026-12-12 | Administrasi | Sedang | Administrasi / Sedang | Cocok |
+| 10 | Checklist Kebutuhan Umum | Lainnya | 2026-12-19 | Lainnya | Sedang | Lainnya / Sedang | Cocok |
+
+**Ringkasan Akurasi**: `10 / 10` kasus cocok (**100%** valid sesuai skema `SkemaSaran`).
+
+### Checklist Checkpoint Minggu 9
+
+| Kriteria | Status | Implementasi |
+| :--- | :---: | :--- |
+| 1. Satu panggilan Gemini keluaran JSON sesuai skema | Selesai | `AsistenGemini.kt` mengirim `responseMimeType = "application/json"` + `responseSchema` dan mem-parse ke `SaranTugas` |
+| 2. Hasil tampil sebagai saran yang bisa diubah / diabaikan | Selesai | Kartu berlabel **Saran AI** di `FormTambahTugas.kt` dengan tombol **Gunakan Saran**, **Abaikan**, dan chip koreksi kategori/urgensi (tidak simpan otomatis) |
+| 3. Kunci di `local.properties`, tidak ada di riwayat commit | Selesai | `GEMINI_API_KEY` dibaca dari `local.properties` (diabaikan di `.gitignore`), riwayat commit bersih dari API key |

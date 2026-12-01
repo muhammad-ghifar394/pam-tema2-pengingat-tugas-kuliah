@@ -1,4 +1,3 @@
-
 package com.example.pengingattugaskuliah
 
 import com.example.pengingattugaskuliah.ai.SaranTugas
@@ -31,7 +30,9 @@ data class TugasUiState(
     val tampilkanForm: Boolean = false,
     val bisaSimpan: Boolean = false,
 
-    // Status rekomendasi AI P9
+    // Status rekomendasi AI P9 (saran tidak tersimpan otomatis dan dapat dikoreksi)
     val saranAI: SaranTugas? = null,
-    val sedangMemintaSaran: Boolean = false
+    val sedangMemintaSaran: Boolean = false,
+    val kategoriDipilih: String? = null,
+    val urgensiDipilih: String? = null
 )

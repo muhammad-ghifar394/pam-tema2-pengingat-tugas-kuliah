@@ -153,6 +153,11 @@ fun App(
                                 tugasViewModel.mintaLampiranFoto(pengambilFoto)
                             },
                             onHapusLampiran = tugasViewModel::hapusLampiranFoto,
+                            onMintaSaran = tugasViewModel::mintaSaranAI,
+                            onGunakanSaran = tugasViewModel::gunakanSaranAI,
+                            onAbaikanSaran = tugasViewModel::abaikanSaranAI,
+                            onUbahKategori = tugasViewModel::ubahKategori,
+                            onUbahUrgensi = tugasViewModel::ubahUrgensi,
                             onSimpanDanKembali = tugasViewModel::simpanTugas,
                             onBatal = {
                                 tugasViewModel.tutupForm()

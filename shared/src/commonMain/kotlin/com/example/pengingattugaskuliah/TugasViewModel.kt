@@ -2,15 +2,12 @@ package com.example.pengingattugaskuliah
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-<<<<<<< HEAD
 import com.example.pengingattugaskuliah.ai.AsistenTugas
 import com.example.pengingattugaskuliah.ai.AsistenTugasPalsu
 import com.example.pengingattugaskuliah.ai.SaranTugas
-=======
 import com.example.pengingattugaskuliah.data.SumberTugasJaringan
 import com.example.pengingattugaskuliah.data.SumberTugasOffline
 import com.example.pengingattugaskuliah.data.pesanUntuk
->>>>>>> origin/main
 import com.example.pengingattugaskuliah.model.MataKuliah
 import com.example.pengingattugaskuliah.model.StatusTugas
 import com.example.pengingattugaskuliah.model.Tugas
@@ -24,23 +21,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class TugasViewModel(
-<<<<<<< HEAD
+    private val sumber: SumberTugasJaringan = SumberTugasJaringan(),
+    private val sumberOffline: SumberTugasOffline? = null,
     private val asistenTugas: AsistenTugas = AsistenTugasPalsu()
 ) : ViewModel() {
-=======
-    private val sumber: SumberTugasJaringan = SumberTugasJaringan(),
-    private val sumberOffline: SumberTugasOffline? = null
-) : ViewModel() {
 
-    constructor() : this(SumberTugasJaringan(), null)
->>>>>>> origin/main
+    constructor() : this(SumberTugasJaringan(), null, AsistenTugasPalsu())
 
     private val _uiState = MutableStateFlow(TugasUiState())
     val uiState: StateFlow<TugasUiState> = _uiState.asStateFlow()
 
-<<<<<<< HEAD
-    val uiState: StateFlow<TugasUiState> = _uiState.asStateFlow()
-=======
     init {
         if (sumberOffline != null) {
             mulaiPantauLokal(sumberOffline)
@@ -148,20 +138,16 @@ class TugasViewModel(
             }
         }
     }
->>>>>>> origin/main
 
     fun bukaForm() {
         val state = _uiState.value
         _uiState.value = state.copy(
             tampilkanForm = true,
             pesanError = null,
-<<<<<<< HEAD
-            saranAI = null
-=======
             pesanKirim = null,
             sedangMengirim = false,
+            saranAI = null,
             bisaSimpan = cekBisaSimpan(state.judul, state.mataKuliah, state.tenggat)
->>>>>>> origin/main
         )
     }
 
@@ -169,11 +155,10 @@ class TugasViewModel(
         _uiState.value = _uiState.value.copy(
             tampilkanForm = false,
             pesanError = null,
-<<<<<<< HEAD
-            saranAI = null
-=======
             pesanKirim = null,
-            sedangMengirim = false
+            sedangMengirim = false,
+            saranAI = null,
+            sedangMemintaSaran = false
         )
     }
 
@@ -265,7 +250,6 @@ class TugasViewModel(
         _uiState.value = _uiState.value.copy(
             pesanNotifikasi = null,
             izinNotifikasiDitolak = false
->>>>>>> origin/main
         )
     }
 
@@ -274,11 +258,8 @@ class TugasViewModel(
         _uiState.value = state.copy(
             judul = nilai,
             pesanError = null,
-<<<<<<< HEAD
-            saranAI = null
-=======
+            saranAI = null,
             bisaSimpan = cekBisaSimpan(nilai, state.mataKuliah, state.tenggat)
->>>>>>> origin/main
         )
         simpanDrafOtomatis(nilai, state.mataKuliah, state.tenggat)
     }
@@ -288,11 +269,8 @@ class TugasViewModel(
         _uiState.value = state.copy(
             mataKuliah = nilai,
             pesanError = null,
-<<<<<<< HEAD
-            saranAI = null
-=======
+            saranAI = null,
             bisaSimpan = cekBisaSimpan(state.judul, nilai, state.tenggat)
->>>>>>> origin/main
         )
         simpanDrafOtomatis(state.judul, nilai, state.tenggat)
     }
@@ -302,8 +280,23 @@ class TugasViewModel(
         _uiState.value = state.copy(
             tenggat = nilai,
             pesanError = null,
-<<<<<<< HEAD
-            saranAI = null
+            saranAI = null,
+            bisaSimpan = cekBisaSimpan(state.judul, state.mataKuliah, nilai)
+        )
+        simpanDrafOtomatis(state.judul, state.mataKuliah, nilai)
+    }
+
+    fun ubahKategori(kategori: String?) {
+        _uiState.value = _uiState.value.copy(
+            kategoriDipilih = kategori,
+            pesanError = null
+        )
+    }
+
+    fun ubahUrgensi(urgensi: String?) {
+        _uiState.value = _uiState.value.copy(
+            urgensiDipilih = urgensi,
+            pesanError = null
         )
     }
 
@@ -315,7 +308,7 @@ class TugasViewModel(
             !validasiTanggal(state.tenggat)
         ) {
             _uiState.value = state.copy(
-                pesanError = "Isi judul, mata kuliah, dan tenggat dengan benar sebelum meminta saran AI."
+                pesanError = "Isi judul, mata kuliah, dan tenggat (YYYY-MM-DD) sebelum meminta saran AI."
             )
             return
         }
@@ -329,9 +322,9 @@ class TugasViewModel(
 
             try {
                 val hasil = asistenTugas.sarankan(
-                    judul = state.judul,
-                    mataKuliah = state.mataKuliah,
-                    tenggat = state.tenggat
+                    judul = state.judul.trim(),
+                    mataKuliah = state.mataKuliah.trim(),
+                    tenggat = state.tenggat.trim()
                 )
 
                 _uiState.value = _uiState.value.copy(
@@ -341,7 +334,7 @@ class TugasViewModel(
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     sedangMemintaSaran = false,
-                    pesanError = "Gagal mendapatkan rekomendasi AI: ${e.message}"
+                    pesanError = "Gagal mendapatkan saran AI: ${e.message ?: "kesalahan tidak diketahui"}"
                 )
             }
         }
@@ -349,13 +342,11 @@ class TugasViewModel(
 
     fun gunakanSaranAI(saran: SaranTugas) {
         _uiState.value = _uiState.value.copy(
+            kategoriDipilih = saran.kategori,
+            urgensiDipilih = saran.urgensi,
             saranAI = saran,
             pesanError = null
-=======
-            bisaSimpan = cekBisaSimpan(state.judul, state.mataKuliah, nilai)
->>>>>>> origin/main
         )
-        simpanDrafOtomatis(state.judul, state.mataKuliah, nilai)
     }
 
     fun abaikanSaranAI() {
@@ -383,6 +374,13 @@ class TugasViewModel(
             return
         }
 
+        val bagianCatatan = buildList {
+            state.kategoriDipilih?.takeIf { it.isNotBlank() }?.let { add("Kategori: $it") }
+            state.urgensiDipilih?.takeIf { it.isNotBlank() }?.let { add("Urgensi: $it") }
+            state.namaLampiranFoto?.takeIf { it.isNotBlank() }?.let { add("Lampiran foto: $it") }
+        }
+        val catatanGabungan = bagianCatatan.takeIf { it.isNotEmpty() }?.joinToString(" | ")
+
         val idSementara = (state.daftarTugas.maxOfOrNull { it.id } ?: 0) + 1
         val tugasBaru = Tugas(
             id = idSementara,
@@ -393,20 +391,14 @@ class TugasViewModel(
                 sks = 3
             ),
             tenggat = state.tenggat.trim(),
-            catatan = state.namaLampiranFoto?.let { "Lampiran foto: $it" },
+            catatan = catatanGabungan,
             status = StatusTugas.BelumDikerjakan
         )
 
         _uiState.value = state.copy(
             sedangMengirim = true,
             pesanError = null,
-<<<<<<< HEAD
-            tampilkanForm = false,
-            saranAI = null,
-            sedangMemintaSaran = false
-=======
             pesanKirim = null
->>>>>>> origin/main
         )
 
         viewModelScope.launch {
@@ -435,6 +427,10 @@ class TugasViewModel(
                     ukuranLampiranFotoByte = null,
                     pesanLampiran = null,
                     izinKameraDitolak = false,
+                    saranAI = null,
+                    sedangMemintaSaran = false,
+                    kategoriDipilih = null,
+                    urgensiDipilih = null,
                     pesanError = null,
                     pesanKirim = "Tugas terkirim",
                     sedangMengirim = false,

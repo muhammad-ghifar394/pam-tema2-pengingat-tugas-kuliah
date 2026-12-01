@@ -2,21 +2,27 @@ package com.example.pengingattugaskuliah
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.pengingattugaskuliah.ai.SaranTugas
+import com.example.pengingattugaskuliah.ai.SkemaSaran
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FormTambahTugas(
     judul: String,
@@ -37,6 +43,10 @@ fun FormTambahTugas(
     onMintaSaran: () -> Unit = {},
     saranAI: SaranTugas? = null,
     sedangMemintaSaran: Boolean = false,
+    kategoriDipilih: String? = null,
+    urgensiDipilih: String? = null,
+    onUbahKategori: (String?) -> Unit = {},
+    onUbahUrgensi: (String?) -> Unit = {},
     onGunakanSaran: (SaranTugas) -> Unit = {},
     onAbaikanSaran: () -> Unit = {}
 ) {
@@ -64,47 +74,104 @@ fun FormTambahTugas(
             onNilaiBerubah = onTenggatBerubah
         )
 
-<<<<<<< HEAD
         OutlinedButton(
             onClick = onMintaSaran,
             enabled = !sedangMemintaSaran &&
-                    judul.isNotBlank() &&
-                    mataKuliah.isNotBlank() &&
-                    tenggat.isNotBlank(),
+                judul.isNotBlank() &&
+                mataKuliah.isNotBlank() &&
+                tenggat.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 if (sedangMemintaSaran) {
                     "AI sedang menganalisis..."
                 } else {
-                    "Minta Rekomendasi AI"
+                    "Minta Saran AI"
                 }
             )
         }
 
         if (saranAI != null) {
-            Column(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFE7F0FA))
             ) {
-                Text("Rekomendasi AI")
-                Text("Kategori: ${saranAI.kategori}")
-                Text("Urgensi: ${saranAI.urgensi}")
-                Text("Alasan: ${saranAI.alasan}")
-
-                Button(
-                    onClick = { onGunakanSaran(saranAI) },
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("Gunakan Saran")
+                    Text(
+                        text = "Saran AI (belum tersimpan, bisa diubah atau diabaikan)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0A66C2)
+                    )
+                    Text("Kategori: ${saranAI.kategori}")
+                    Text("Urgensi: ${saranAI.urgensi}")
+                    Text(
+                        text = "Alasan: ${saranAI.alasan}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onGunakanSaran(saranAI) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Gunakan Saran")
+                        }
+                        OutlinedButton(
+                            onClick = onAbaikanSaran,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Abaikan")
+                        }
+                    }
                 }
+            }
+        }
 
-                OutlinedButton(
-                    onClick = onAbaikanSaran,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Abaikan")
-=======
+        Text(
+            text = "Kategori Tugas (Opsional, bisa dikoreksi):",
+            style = MaterialTheme.typography.labelLarge
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            SkemaSaran.kategori.forEach { opsi ->
+                val terpilih = kategoriDipilih == opsi
+                FilterChip(
+                    selected = terpilih,
+                    onClick = { onUbahKategori(if (terpilih) null else opsi) },
+                    label = { Text(opsi) }
+                )
+            }
+        }
+
+        Text(
+            text = "Tingkat Urgensi (Opsional, bisa dikoreksi):",
+            style = MaterialTheme.typography.labelLarge
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            SkemaSaran.urgensi.forEach { opsi ->
+                val terpilih = urgensiDipilih == opsi
+                FilterChip(
+                    selected = terpilih,
+                    onClick = { onUbahUrgensi(if (terpilih) null else opsi) },
+                    label = { Text(opsi) }
+                )
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -118,13 +185,10 @@ fun FormTambahTugas(
             if (namaLampiranFoto != null) {
                 OutlinedButton(onClick = onHapusLampiran) {
                     Text("Hapus")
->>>>>>> origin/main
                 }
             }
         }
 
-<<<<<<< HEAD
-=======
         if (pesanLampiran != null) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -141,7 +205,6 @@ fun FormTambahTugas(
             }
         }
 
->>>>>>> origin/main
         if (pesanError != null) {
             Text(
                 text = pesanError,

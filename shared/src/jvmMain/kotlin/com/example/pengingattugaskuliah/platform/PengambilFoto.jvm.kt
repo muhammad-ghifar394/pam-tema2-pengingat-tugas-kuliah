@@ -19,6 +19,7 @@ actual fun rememberAmbilFoto(): PengambilFoto {
                         "Pilih Foto Lampiran Tugas",
                         FileDialog.LOAD
                     ).apply {
+                        file = "*.jpg;*.jpeg;*.png;*.webp"
                         filenameFilter = FilenameFilter { _, nama ->
                             val lower = nama.lowercase()
                             lower.endsWith(".jpg") ||

@@ -176,3 +176,17 @@ Base URL: `https://jsonplaceholder.typicode.com`
    - Jika izin notifikasi ditolak, muncul pesan pemberitahuan di detail tugas dan pengguna **tetap bisa memantau seluruh tugas di daftar tugas** (termasuk saat offline).
 5. **Pengujian unit**:
    - `FiturPlatformTest` di `commonTest` menguji jalur berhasil maupun izin ditolak memakai `PengambilFotoFake` dan `PengingatNotifikasiFake`.
+
+### Checklist Checkpoint Minggu 8
+
+| Kriteria | Status | Implementasi |
+| :--- | :---: | :--- |
+| 1. Fitur platform tema (`expect`/`actual` atau interface) | Selesai | `PengambilFoto` (`rememberAmbilFoto`) & `PengingatNotifikasi` (`rememberPengingatNotifikasi`) beserta fake di `commonMain/platform` |
+| 2. Berjalan di dua platform | Selesai | Android (`androidApp` + `androidMain`) dan Desktop (`desktopApp` + `jvmMain`), ditambah target `iosMain` |
+| 3. Izin diminta saat dibutuhkan & aplikasi tetap jalan saat ditolak | Selesai | Izin `CAMERA` dan `POST_NOTIFICATIONS` diminta saat tombol ditekan; saat ditolak, tugas tetap bisa disimpan tanpa foto dan dipantau tanpa notifikasi |
+
+### Cara Menjalankan & Menguji
+
+- **Unit test (`commonTest` via JVM)**: `./gradlew :shared:jvmTest`
+- **Build APK Android**: `./gradlew :androidApp:assembleDebug`
+- **Jalankan Desktop**: `./gradlew :desktopApp:run`

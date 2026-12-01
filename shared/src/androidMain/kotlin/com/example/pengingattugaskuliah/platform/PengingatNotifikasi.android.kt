@@ -69,6 +69,12 @@ private fun tampilkanNotifikasiAndroid(
     permintaan: PermintaanNotifikasi
 ) {
     try {
+        val managerCompat = NotificationManagerCompat.from(context)
+        if (!managerCompat.areNotificationsEnabled()) {
+            permintaan.onHasil(HasilNotifikasi.IzinDitolak())
+            return
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_PENGINGAT_ID,
@@ -90,7 +96,7 @@ private fun tampilkanNotifikasiAndroid(
             .build()
 
         val idNotifikasi = (permintaan.judulTugas.hashCode() and 0x7FFFFFFF) + 100
-        NotificationManagerCompat.from(context).notify(idNotifikasi, notifikasi)
+        managerCompat.notify(idNotifikasi, notifikasi)
         permintaan.onHasil(
             HasilNotifikasi.Terkirim(
                 "Notifikasi pengingat dikirim untuk \"${permintaan.judulTugas}\" (tenggat ${permintaan.tenggat})."

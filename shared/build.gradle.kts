@@ -73,6 +73,10 @@ kotlin {
 
             implementation(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines)
+
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
         }
 
         iosMain.dependencies {
@@ -85,9 +89,17 @@ kotlin {
             implementation(libs.sqldelight.sqlite)
         }
 
+        jvmTest.dependencies {
+            implementation(compose.desktop.currentOs)
+        }
+
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+
+            implementation(libs.koin.test)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.compose.ui.test)
         }
     }
 }

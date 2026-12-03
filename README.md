@@ -239,3 +239,69 @@ Diperbarui setiap prompt berubah (terverifikasi otomatis lewat `AsistenTugasTest
 | 1. Satu panggilan Gemini keluaran JSON sesuai skema | Selesai | `AsistenGemini.kt` mengirim `responseMimeType = "application/json"` + `responseSchema` dan mem-parse ke `SaranTugas` |
 | 2. Hasil tampil sebagai saran yang bisa diubah / diabaikan | Selesai | Kartu berlabel **Saran AI** di `FormTambahTugas.kt` dengan tombol **Gunakan Saran**, **Abaikan**, dan chip koreksi kategori/urgensi (tidak simpan otomatis) |
 | 3. Kunci di `local.properties`, tidak ada di riwayat commit | Selesai | `GEMINI_API_KEY` dibaca dari `local.properties` (diabaikan di `.gitignore`), riwayat commit bersih dari API key |
+
+## Pertemuan 10. Testing, Dependency Injection, dan Debugging
+
+### Yang dibuat minggu ini
+
+1. **Fake Repository dan Fake AI**
+   - Pembuatan interface `RepositoriTugas` sebagai kontrak sumber data tugas.
+   - Pembuatan `RepositoriTugasPalsu` untuk menggantikan sumber data asli selama pengujian.
+   - Penggunaan `AsistenTugasPalsu` agar pengujian fitur AI tidak membutuhkan koneksi API Gemini.
+
+2. **Unit Testing**
+   - Pengujian ViewModel untuk memeriksa validasi, penyimpanan tugas, perubahan state, dan penanganan proses asynchronous.
+   - Pengujian sumber data palsu, sumber jaringan, API, fitur platform, dan fitur AI.
+   - Pengujian jaringan menggunakan Ktor MockEngine agar tidak bergantung pada server eksternal.
+
+3. **UI Testing**
+   - `FormTugasUiTest`: menguji validasi form tambah tugas.
+   - `DaftarTugasUiTest`: menguji tampilan daftar tugas.
+   - `SaranAIUiTest`: menguji tampilan dan interaksi kartu saran AI.
+   - Pengujian dilakukan menggunakan `runComposeUiTest`.
+
+4. **Dependency Injection dengan Koin**
+   - Pembuatan `dataModule` untuk menyediakan dependensi data.
+   - Pembuatan `uiModule` untuk menyediakan `TugasViewModel`.
+   - Penggunaan `koinViewModel` untuk memperoleh ViewModel melalui Koin.
+   - Pembuatan modul uji yang menggantikan repository dan AI asli dengan implementasi fake.
+   - Pengujian perakitan `TugasViewModel` melalui `KoinModuleTest`.
+
+### Hasil Pengujian
+
+Pengujian dilakukan menggunakan Gradle pada target JVM/Desktop.
+
+Perintah menjalankan seluruh test:
+
+```bash
+./gradlew :shared:jvmTest
+```
+
+Perintah menjalankan ulang seluruh test:
+
+```bash
+./gradlew :shared:jvmTest --rerun-tasks
+```
+
+**Ringkasan hasil pengujian:**
+
+| Jenis Pengujian | Jumlah | Status |
+|---|---:|---|
+| Unit Test | 23 | Berhasil |
+| UI Test | 3 | Berhasil |
+| Total | **26** | **Berhasil** |
+
+| Indikator | Hasil |
+|---|---:|
+| Tests | 26 |
+| Failures | 0 |
+| Skipped | 0 |
+| Success Rate | **100%** |
+
+### Dokumentasi Hasil Pengujian
+
+![Hasil Pengujian Pertemuan 10](docs/pertemuan10-test-results.png)
+
+### Kesimpulan
+
+Checkpoint Pertemuan 10 berhasil diselesaikan dengan menerapkan unit testing, UI testing, fake dependency, dan dependency injection menggunakan Koin. Seluruh 26 pengujian pada target JVM berhasil dijalankan tanpa kegagalan.

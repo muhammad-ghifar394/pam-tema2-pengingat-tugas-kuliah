@@ -8,12 +8,32 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.BeforeTest
+import kotlin.test.AfterTest
+import com.example.pengingattugaskuliah.data.RepositoriTugasPalsu
 
 class TugasViewModelTest {
+    @BeforeTest
+    fun mulai() {
+        Dispatchers.setMain(StandardTestDispatcher())
+    }
+
+    @AfterTest
+    fun selesai() {
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun formDapatDibukaDanDitutup() {
-        val viewModel = TugasViewModel()
+        val viewModel = TugasViewModel(
+    sumber = RepositoriTugasPalsu()
+)
 
         viewModel.bukaForm()
         assertTrue(viewModel.uiState.value.tampilkanForm)
@@ -24,7 +44,9 @@ class TugasViewModelTest {
 
     @Test
     fun judulKosongMenampilkanError() {
-        val viewModel = TugasViewModel()
+        val viewModel = TugasViewModel(
+    sumber = RepositoriTugasPalsu()
+)
 
         viewModel.bukaForm()
         viewModel.ubahJudul("")
@@ -37,7 +59,9 @@ class TugasViewModelTest {
 
     @Test
     fun mataKuliahKosongMenampilkanError() {
-        val viewModel = TugasViewModel()
+        val viewModel = TugasViewModel(
+    sumber = RepositoriTugasPalsu()
+)
 
         viewModel.bukaForm()
         viewModel.ubahJudul("Laporan Praktikum")
@@ -50,7 +74,9 @@ class TugasViewModelTest {
 
     @Test
     fun formatTenggatSalahMenampilkanError() {
-        val viewModel = TugasViewModel()
+        val viewModel = TugasViewModel(
+    sumber = RepositoriTugasPalsu()
+)
 
         viewModel.bukaForm()
         viewModel.ubahJudul("Laporan Praktikum")
@@ -63,7 +89,9 @@ class TugasViewModelTest {
 
     @Test
     fun tugasBaruBerhasilDitambahkanDanFormDireset() = runTest {
-        val viewModel = TugasViewModel()
+        val viewModel = TugasViewModel(
+    sumber = RepositoriTugasPalsu()
+)
         val stateAwal = viewModel.uiState.first { it.keadaan is KeadaanDaftar.Berhasil }
         val jumlahAwal = stateAwal.daftarTugas.size
 
@@ -72,6 +100,7 @@ class TugasViewModelTest {
         viewModel.ubahMataKuliah("Pengembangan Aplikasi Mobile")
         viewModel.ubahTenggat("2026-11-05")
         viewModel.simpanTugas()
+        advanceUntilIdle()
 
         val state = viewModel.uiState.first { it.pesanKirim == "Tugas terkirim" }
         assertEquals(jumlahAwal + 1, state.daftarTugas.size)
@@ -86,7 +115,9 @@ class TugasViewModelTest {
 
     @Test
     fun bisaSimpanHanyaAktifJikaSemuaDataValid() {
-        val viewModel = TugasViewModel()
+        val viewModel = TugasViewModel(
+    sumber = RepositoriTugasPalsu()
+)
         viewModel.bukaForm()
         assertFalse(viewModel.uiState.value.bisaSimpan)
 

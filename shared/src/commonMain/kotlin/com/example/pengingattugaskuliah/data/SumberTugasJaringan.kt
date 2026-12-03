@@ -60,14 +60,14 @@ fun TugasDto.keTugas(): Tugas {
 
 class SumberTugasJaringan(
     private val api: TugasApi = TugasApi()
-) : Sumber<Tugas> {
-    suspend fun ambilSemua(): List<Tugas> =
+) : RepositoriTugas {
+    override suspend fun ambilSemua(): List<Tugas> =
         api.ambilSemua().map { it.keTugas() }
 
     override suspend fun ambil(id: Int): Tugas =
         api.ambilSatu(id).keTugas()
 
-    suspend fun kirim(tugas: Tugas): Tugas {
+    override suspend fun kirim(tugas: Tugas): Tugas {
         val dto = TugasDto(
             id = tugas.id,
             idMataKuliah = 1,

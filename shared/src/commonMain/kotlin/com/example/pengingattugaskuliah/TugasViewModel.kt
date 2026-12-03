@@ -19,9 +19,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.pengingattugaskuliah.data.RepositoriTugas
 
 class TugasViewModel(
-    private val sumber: SumberTugasJaringan = SumberTugasJaringan(),
+    private val sumber: RepositoriTugas = SumberTugasJaringan(),
     private val sumberOffline: SumberTugasOffline? = null,
     private val asistenTugas: AsistenTugas = AsistenTugasPalsu()
 ) : ViewModel() {
